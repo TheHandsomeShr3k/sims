@@ -1,6 +1,6 @@
 # sims. 0.4.0
 
-Mac-App für macOS 14 oder neuer auf Apple Silicon. Build 4, Port-Laufzeit 1.33. Stand: 9. Dezember 2026. Für ein öffentliches GitHub-Release vorbereitet.
+Mac-App für macOS 14 oder neuer auf Apple Silicon. Build 4, Port-Laufzeit 1.33. Stand: 9. Dezember 2026. Öffentlich als GitHub-Release v0.4.0 veröffentlicht.
 
 ## Änderungen
 
@@ -23,14 +23,14 @@ Mac-App für macOS 14 oder neuer auf Apple Silicon. Build 4, Port-Laufzeit 1.33.
 
 Der Mac-Moduscontroller erkennt die aktuell veränderte Hauptdatei der vorhandenen Installation nicht und sperrt den Moduswechsel. Die separate Port-Inhaltsprüfung erkennt das passende Profil und 113 vollständige Packs samt Updates.
 
-Ein Starttest der Laufzeit 1.33 auf einem echten iPhone oder iPad steht aus. Der vollständige Export der rund 84 GB Spieldaten wurde nicht ausgeführt. GitHub-Download und Aktualisierung gegen das künftige Repository sind noch nicht live geprüft. Der Mac-Build ist ad-hoc signiert und nicht notarisiert.
+Ein Starttest der Laufzeit 1.33 auf einem echten iPhone oder iPad steht aus. Der vollständige Export der rund 84 GB Spieldaten wurde nicht ausgeführt. Die laufende Mac-App ist mit dem öffentlichen Repository verbunden und erkennt v0.4.0 korrekt als aktuellen Stand. Der öffentliche Mac-Download wurde erneut geladen und per SHA-256 bestätigt. Ein vollständiger Versionswechsel über GitHub mit Beenden und Neustart wurde noch nicht live ausgeführt. Der Mac-Build ist ad-hoc signiert und nicht notarisiert.
 
-## Inhalt der vorbereiteten Pakete
+## Paketinhalt
 
 Das Mac-App-Paket und das Quellcodearchiv enthalten die vorbereitete Sims-iOS-Laufzeit mit angepassten Spielbinärdateien und vorhandenen Spielressourcen. Zusätzlich enthalten die Mac-Werkzeuge originales Mac-Backupmaterial in `native/mac-original-text.bin`. Die großen Grundspiel- und DLC-Datenpakete werden lokal bereitgestellt. Spielstände, persönliche Installationsprofile und private Signierungsschlüssel sind nicht Bestandteil der Pakete.
 
 ## English summary
 
-sims. 0.4.0 combines Mac tools and PortToIos in a shared sidebar, adds a DE/EN switch, removes the loading-times tab and prepares whole-app GitHub updates. Both export modes require compatible Mac game data. This release is intended for a public repository. Update checks become active after that repository is connected in the app; the updater supports public stable releases.
+sims. 0.4.0 combines Mac tools and PortToIos in a shared sidebar, adds a DE/EN switch, removes the loading-times tab and prepares whole-app GitHub updates. Both export modes require compatible Mac game data. This release is published in a public repository. Connect that repository in the app to enable updates. The running Mac app successfully recognized v0.4.0 as current, and the public download matched its SHA-256 manifest. A full live version replacement has not yet been performed.
 
 46 Swift tests and 115 runtime cases with 3,684 assertions passed. The Mac interface and release archive were checked. Mac mode switching remains blocked for the currently modified game executable; the separate port check recognizes 113 complete packs. No physical iOS device test has been completed. The prepared packages include the adapted Sims runtime, existing game resources and original Mac backup material. The Mac application is ad-hoc signed, not notarized.

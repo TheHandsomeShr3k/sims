@@ -1,5 +1,9 @@
 # sims. · 0.4.0
 
+[Release v0.4.0 herunterladen](https://github.com/TheHandsomeShr3k/sims/releases/tag/v0.4.0) · [Aktueller Stand](CURRENT_STATUS.md)
+
+Für automatische Updates unter **Aktualisierungen** das Repository `https://github.com/TheHandsomeShr3k/sims` verbinden.
+
 **sims.** vereint die Mac-Spielmodi und **PortToIos** in einer nativen App für macOS 14 oder neuer auf Apple Silicon. Die gemeinsame Sidebar führt zu Spielmodus, Installation, Projekt, Inhalten, Port-Fixes, Export, Aktualisierungen und Profilen. Einen Ladezeiten-Bereich gibt es nicht mehr.
 
 Die Oberfläche verwendet den boba.-Stil mit Sims-Farben, Baloo-Schrift und einer Wortmarke mit Kristall als i-Punkt. **DE / EN** schaltet die Sprache der Mac-App um. Die integrierte iOS-Laufzeit **1.33** enthält ihre Dateien-App-Anleitung ebenfalls auf Deutsch und Englisch.
