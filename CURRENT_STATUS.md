@@ -1,45 +1,31 @@
 # sims. — aktueller Stand
 
-Stand: 9. Dezember 2026. App 0.4.0, Build 4, Laufzeit 1.33. Unterstützte Spielversion: 1.129.39.1230. Plattform der Werkzeuge: macOS 14 oder neuer auf Apple Silicon.
+Stand: 9. Dezember 2026. App 0.4.1, Build 5, Laufzeit 1.33. Spielprofil 1.129.39.1230. macOS 14 oder neuer auf Apple Silicon.
 
-| Bereich | Stand |
-|---|---|
-| Gemeinsame Oberfläche | Eingebaut und sichtbar geprüft; Sidebar, Sims-Farben und Kristall-Wortmarke. Kein Ladezeiten-Tab. |
-| Sprachen | DE/EN in der Mac-App, unmittelbarer Wechsel geprüft. iOS-Einrichtungsanleitung folgt Deutsch/Englisch der Gerätesprache. |
-| Datenschutz | Persönliche Buildpfade bereinigt, keine Kontoangaben in der Profiloberfläche. Keine persönlichen Namen, privaten Schlüssel oder persönlichen Benutzerpfade in den geprüften Paketen gefunden. |
-| Port-Inhaltsprüfung | Profil passt; 113 vollständige Packs samt zugehörigen Updates erkannt. |
-| IPA mit eingebauten Inhalten | Umsetzung vorhanden, synthetische Dateiinhalte bytegenau geprüft. Vollständiger Export der rund 84 GB nicht ausgeführt. |
-| Dateien-App-Modus | Laufzeit 1.33 erfolgreich exportiert. Zum Spielen müssen kompatible Mac-Spieldaten und gewünschte Pack-/Delta-Paare importiert werden. |
-| Neue DLCs | Kompatible zusätzliche Pack-/Delta-Paare werden erkannt. Unbekannte Engine-Versionen oder nicht unterstützte Pack-IDs benötigen ein neues Port-Profil. |
-| Mac-Moduswechsel | Gesperrt: Der bestehende Controller erkennt die aktuell veränderte Hauptdatei der Installation nicht. Keine Mac-Modusänderung für die Bedienprüfung ausgeführt. |
-| GitHub-Updater | Für die gesamte App implementiert. Öffentliche stabile Releases werden unterstützt; die Quelle wird erst nach Verknüpfung des Repositorys in der App aktiv. Öffentliche Quelle auf diesem Mac verbunden; echte Updateprüfung erkennt v0.4.0 als aktuell. Öffentlicher Mac-Download per SHA-256 bestätigt. Vollständiger Versionswechsel mit Neustart noch nicht live ausgeführt. |
-| iOS-Gerät | Kein tatsächlicher Starttest auf einem iPhone oder iPad für Laufzeit 1.33. |
-| Mac-Signierung | Ad-hoc, strenge Signaturprüfung bestanden; nicht notarisiert. |
+## Moduscontroller
 
-## Prüfungen
+Die bisherige Fehlermeldung entstand, weil die installierte lokale Variante ohne ihren früheren Verwaltungsordner als Original geprüft wurde. Der Controller erkennt den ausdrücklich hinterlegten lokalen Build jetzt anhand der Hauptdatei, Versionsdateien, Signaturressourcen, des Helpers, des Katalogs und des Modusmarkers. Die Original-Fingerprintprüfung bleibt unverändert.
 
-- **46 Swift-Tests**, vier Testsuiten: bestanden.
-- **115 Laufzeit-Testfälle, 3.684 Assertions**, inklusive Address-/Undefined-Behavior-Sanitizern: bestanden.
-- **Mac-Bedienprüfung:** Sidebar, Sprachwechsel, Update-Bereich, Profile und Importanleitung geprüft.
-- **Laufzeitexport:** 115 Dateien, 16 ARM64-iOS-Binärdateien, 49.861.480 Bytes; Archivstruktur und Signaturentfernung geprüft.
-- **Mac-Release:** Archiv, Entpackung, Signatur und bytegenauer Vergleich bestanden; 115 Datei-/Linkeinträge mit vier enthaltenen Framework-Verknüpfungen.
+Die Oberfläche zeigt **Online · lokale Packs** mit **Originalsicherung fehlt**. Mit **Originalsicherung auswählen** lässt sich eine vollständige unveränderte Original-App derselben Version prüfen und in eine separate APFS-Sicherung übernehmen. Die ausgewählte Quelle und die installierte App werden beim Import nicht ersetzt. Danach kann die Verwaltung wieder vorbereiten, wechseln und das Original wiederherstellen.
 
-## Veröffentlichte Release-Dateien
+Für die untersuchte Installation wurde keine vollständige Original-Sicherung gefunden. Geprüft wurden die alten Werkzeugordner, Programme, Papierkorb, Dokumente, Downloads, lokal sichtbares iCloud Drive und die eingebundenen Laufwerke. Relevante Archive enthielten keine Mac-Original-App. Time Machine hatte weder lokale Snapshots noch ein konfiguriertes Sicherungsziel. Der Moduswechsel bleibt dort gesperrt. Es wurde kein Spielmodus an der echten Installation geändert. Einzelne vorhandene Programm- oder Textsegmente ersetzen keine vollständige Original-App. Ohne Sicherung ist zunächst eine Reparatur der Installation über EA nötig; eine dabei installierte neuere Spielversion kann ein neues Kompatibilitätsprofil erfordern.
 
-| Datei | Größe | Zweck |
-|---|---:|---|
-| `sims-0.4.0-macOS.zip` | 76.212.973 Bytes | Vollständige gebaute Mac-App. |
-| `sims-Quellcode.zip` | 75.581.826 Bytes | Aktueller Quellstand mit benötigten Ressourcen, Tests und Buildskripten; ohne lokale Prüfprotokolle und Buildcaches. |
-| `sims-update.json` | 1.188 Bytes | Update-Manifest für App 0.4.0 / Build 4 und das zugehörige Mac-App-Archiv. |
+## Aktuelle Prüfungen
 
-SHA-256 des Mac-App-Archivs: `5b0090d14cb46d160232bd08ca61737c49c81badd41163b450d1b2610454303e`.
+- **46 Swift-Tests in vier Suiten:** bestanden, einschließlich Port-Export und Update-Installation mit signierter Test-App.
+- **65 Controller-Tests:** bestanden. Temporäre APFS-Spielattrappen decken Erkennung, Original-Import, Änderungen während des Imports, beschädigte Sicherungen, Sperren, Journale und atomaren Wechsel ab. Import → Restore → Validierung wurde ausgeführt; das Original kehrt zurück und der vorherige lokale Zustand bleibt erhalten.
+- **UI-Modellprüfungen in DE und EN:** bestanden. Auswahl einer Sicherung verändert das aktive Installationsprofil nicht; laufende Vorgänge sperren Aktionen, Erfolg und Fehler lösen genau eine neue Statusprüfung aus.
+- **Native Bedienprüfung:** Erkannter Modus, fehlende Sicherung und DE/EN sichtbar bestätigt. Der Auswahldialog arbeitet asynchron; Öffnen und Abbrechen wurden in einer separaten Testinstanz geprüft. Die echte Spielinstallation blieb unverändert.
+- **Gebündelter Controller:** 46 native Laufzeitdateien und Quellcode-Provenienz geprüft. Der erfolgreiche Status wurde in der nativen App bestätigt; die isolierte CLI-Relokationsprüfung kennzeichnet ihre durch die Prozess-Sandbox blockierte Statusabfrage ausdrücklich als ausgelassen.
+- **Datenschutzprüfung:** Keine geprüften persönlichen Pfade oder Schlüsselpräfixe im App-Paket gefunden.
+- Die iOS-Laufzeit wurde für diesen Fix nicht verändert. Ihr bisheriger Prüfstand bleibt **115 Fälle / 3.684 Assertions** mit Sanitizern. Ein Test auf einem echten iOS-Gerät und ein vollständiger Export der rund 84 GB stehen weiterhin aus.
 
-SHA-256 des Quellcodearchivs: `2ac54c433a243201ff9588b200a0f27dd039d8a32c540bdaa6fc41a08079c559`.
+## Weitere Funktionen
 
-Die Pakete enthalten die vorbereitete Sims-iOS-Laufzeit einschließlich angepasster Spielbinärdateien und bestehender Spielressourcen. Die Mac-Werkzeuge enthalten außerdem `native/mac-original-text.bin` als originales Mac-Backupmaterial. Große Grundspiel-/DLC-Datenpakete, Spielstände, persönliche Installationsprofile und private Signierungsschlüssel sind nicht enthalten. Der aktuelle Stand ist als öffentliches GitHub-Release v0.4.0 veröffentlicht. Die Update-Quelle wird nach Verknüpfung des öffentlichen Repositorys in der App aktiv.
+Gemeinsame Sidebar, DE/EN, Mac-Profile, PortToIos mit eingebauten Inhalten oder nachträglichem Dateien-App-Import und GitHub-Updates sind enthalten. Beide iOS-Exportvarianten benötigen kompatible Mac-Spieldaten. Der bisherige Inhaltsprüflauf bestätigt 113 vollständige Packs samt Updates; weitere kompatible Pack-/Delta-Paare werden strukturell erkannt. Unbekannte Engine-Versionen und nicht unterstützte Pack-IDs brauchen ein neues Profil.
 
-## English summary
+Die Pakete enthalten die vorbereitete iOS-Laufzeit mit angepassten Spielbinärdateien und bisherigen Spielressourcen sowie originales Mac-Textmaterial für die bestehenden Werkzeuge. Große Grundspiel-/DLC-Datenpakete, Spielstände, persönliche Installationsprofile und private Signierungsschlüssel sind nicht enthalten. Die Mac-App ist ad-hoc signiert und nicht notarisiert.
 
-Current version: sims. 0.4.0, build 4, runtime 1.33, game profile 1.129.39.1230. The shared Mac interface and DE/EN switch were checked. All 46 Swift tests and 115 runtime cases with 3,684 assertions passed. The prepared archives match the current build and source.
+## English
 
-Remaining work: resolve the blocked Mac mode switch for the modified executable, test runtime 1.33 on a physical iOS device, perform a complete live update to a newer version. The public source is configured on the tested Mac, its current-version check succeeded, and the public Mac download matched the release manifest. The packages include the prepared Sims runtime, existing game resources and original Mac backup material. The application uses an ad-hoc signature and is not notarized. This release is published in a public repository. Update checks become active after the repository is connected in the app.
+Version 0.4.1 fixes recognition of the supported local Mac installation when its old management state is missing. Importing a complete, verified original app creates a managed backup without changing either input. All 46 Swift tests, 65 controller tests and the DE/EN UI-model checks passed. On the inspected installation, the original backup is absent, so mode switching remains unavailable until a matching original is provided or restored. No live game mode was changed. Runtime 1.33 remains unchanged; a physical iOS device test and full content export remain outstanding.

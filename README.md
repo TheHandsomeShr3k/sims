@@ -1,6 +1,6 @@
-# sims. · 0.4.0
+# sims. · 0.4.1
 
-[Release v0.4.0 herunterladen](https://github.com/TheHandsomeShr3k/sims/releases/tag/v0.4.0) · [Aktueller Stand](CURRENT_STATUS.md)
+[Release v0.4.1 herunterladen](https://github.com/TheHandsomeShr3k/sims/releases/tag/v0.4.1) · [Aktueller Stand](CURRENT_STATUS.md)
 
 Für automatische Updates unter **Aktualisierungen** das Repository `https://github.com/TheHandsomeShr3k/sims` verbinden.
 
@@ -34,6 +34,10 @@ Prüfungen und Exporte funktionieren lokal. Die fertige App benötigt kein separ
 **Vorbereiten** prüft und erstellt eine separate Variante. Erst **Modus anwenden** wechselt die aktive Installation. **Original wiederherstellen** und die bei Bedarf angebotene Wiederherstellung eines unterbrochenen Wechsels sind eigene Aktionen. Die App startet weder das Spiel noch die EA-App.
 
 Unbekannte oder veränderte Dateien können den Mac-Moduswechsel sperren. Ein unbestätigter Zustand wird als solcher angezeigt und nicht als aktiver Modus ausgegeben. Vorbereiten, Anwenden und Wiederherstellen benötigen jeweils passende Prüfergebnisse. Eine erfolgreiche technische Vorbereitung ist kein bestätigter Spieltest.
+
+Fehlen nach einem Umzug oder Löschen die Verwaltungsdaten, erkennt die App den ausdrücklich hinterlegten lokalen Build anhand seiner Programm-, Ressourcen- und Signaturdateien. Sie zeigt den erkannten Modus und die fehlende Originalsicherung an. **Originalsicherung auswählen** übernimmt eine vollständige, unveränderte Mac-Spiel-App der unterstützten Version nach Prüfung in eine separate APFS-Sicherung. Die ausgewählte Quelle und die installierte Spiel-App bleiben unverändert. Erst danach lassen sich wieder Varianten vorbereiten und wechseln. Ein einzelnes Programm- oder Textsegment ist keine vollständige Sicherung.
+
+Ist keine Original-App mehr vorhanden, muss die Originalinstallation zunächst über die EA-App repariert oder erneut installiert und anschließend mit **Status aktualisieren** geprüft werden. Dabei kann EA eine neuere Spielversion installieren, für die ein aktualisiertes Kompatibilitätsprofil nötig ist. Die App führt diese Reparatur nicht selbst aus.
 
 Für den Wechsel müssen Spiel, EA-App und relevante Hintergrundprozesse geschlossen sein. Der Controller beendet keine Prozesse. Installation und Sicherung müssen die APFS-, Volume- und Schreibrechtsprüfungen bestehen; lokale Modi benötigen den passenden Pack-Ordner neben der Spiel-App. Vorhandene Original-Sicherungen und Wiederherstellungsdaten werden weiterverwendet.
 
@@ -123,6 +127,8 @@ Das Ergebnis liegt unter **`dist/sims.app`**. Der Neubau benötigt Xcode mit dem
 
 `ProfileAssets/Sims4` enthält das vorbereitete Port-Profil. `ResourceAssets/MacModes` liefert den eigenständigen Mac-Controller und dessen Ressourcen; `ResourceAssets/Brand` enthält Schrift, Wortmarke und Schriftlizenz. Persönliche Installationsprofile, Spielstände und Sicherungen gehören nicht zu diesen Bundle-Ressourcen.
 
+Bei Änderungen am Python-Controller zuerst `bash scripts/build-controller.sh` ausführen und danach die App bauen. Die festgelegten Build-Abhängigkeiten, Offline-Optionen und Laufzeitprüfung sind in [scripts/controller-runtime/README.md](scripts/controller-runtime/README.md) dokumentiert.
+
 Die Kompatibilitätsbibliothek lässt sich separat mit `python3 RuntimeSource/build-runtime.py` erstellen. `scripts/prepare-sims-profile.py --help` beschreibt den anschließenden Profilbau aus der eingefrorenen Basis, der neu gebauten Bibliothek und der passenden lokalen Mac-Installation. Diese Werkzeuge lesen ihre Eingaben und schreiben ihre eigenen Ausgaben.
 
 ## Prüfstand
@@ -131,6 +137,8 @@ Die Laufzeitprüfungen mit **115 Testfällen und 3.684 Assertions** sowie Addres
 
 Der kleine Laufzeitexport mit **1.33** wurde ohne ausgewählten Spielordner erfolgreich erstellt: **49.861.480 Bytes**, ohne eingebaute Spieldaten. Die vorhandene Inhaltsprüfung bestätigt 113 vollständige Packs samt Updates und insgesamt 5.937 Inhaltsdateien. Die Inhaltsübernahme mit synthetischen Testdateien wurde im aktuellen Gesamtlauf bytegenau geprüft. Ein vollständiger Export der rund 84 GB Spieldaten wurde dabei nicht durchgeführt.
 
-Der vollständige Swift-Prüflauf für die gemeinsame App **0.4.0** ist mit **46 Tests in 4 Testsuiten** bestanden. Dazu gehören die Update-Installation mit einer tatsächlich signierten Test-App sowie Sicherung und Rücksetzung bei Fehlern. Die sichtbare Mac-Bedienprüfung bestätigt die gemeinsame Sidebar, den unmittelbaren DE/EN-Wechsel, den unkonfigurierten Update-Bereich, Profile ohne Kontoangaben und die englische Importanleitung. Es wurden keine Mac-Modusänderungen ausgeführt. Der bestehende Mac-Moduscontroller erkennt die aktuell veränderte Hauptdatei der Installation nicht und sperrt den Moduswechsel; die gesonderte Port-Inhaltsprüfung erkennt das Profil und die 113 Packs erfolgreich.
+Der vollständige Swift-Prüflauf für die gemeinsame App **0.4.1** ist mit **46 Tests in 4 Testsuiten** bestanden. Zusätzlich bestehen **65 Controller-Tests** mit temporären APFS-Spielattrappen, einschließlich Import einer Originalsicherung und anschließendem atomarem Zurückwechseln zum Original. Falsche, unvollständige und während des Imports veränderte Dateien werden abgewiesen. Die Tests verändern keine echte Spielinstallation.
+
+Der Moduscontroller erkennt den hinterlegten lokalen Build ohne Verwaltungsdaten jetzt als **Online · lokale Packs**. Der Moduswechsel bleibt in diesem Zustand gesperrt, bis eine vollständige Original-App importiert oder die Originalinstallation wiederhergestellt wurde. Die Port-Inhaltsprüfung bleibt davon unabhängig.
 
 Automatisierte Paket- und Dateiprüfungen ersetzen keinen Starttest auf einem iPhone oder iPad. Für die Laufzeit **1.33** sind die tatsächliche Signierung, Installation und das Verhalten auf einem iOS-Gerät weiterhin zu prüfen.

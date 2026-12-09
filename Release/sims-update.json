@@ -1,14 +1,14 @@
 {
   "architecture": "arm64",
-  "asset": "sims-0.4.0-macOS.zip",
-  "build": 4,
+  "asset": "sims-0.4.1-macOS.zip",
+  "build": 5,
   "bundleIdentifier": "dev.porttoios.mac",
   "components": {
-    "app": "0.4.0",
+    "app": "0.4.1",
     "fixes": "1.33",
-    "profiles": "sha256:0d38c07fd6253bd2823c1363182c78725a50eed3a1b499fa240cec50ad68a08e",
+    "profiles": "sha256:1123d06d8dea783525750055545425aaae851c22671ca19c2cc6416635514766",
     "runtime": "1.33",
-    "tools": "sha256:cfbcf849bf6398257f03db2c3558c0a0972e478eff11f8075f1be8d1d4f126ad"
+    "tools": "sha256:ae890c21f27ccff406d9bad344ed855537ac8739271ba1b50bb99c70e0af8276"
   },
   "minimumMacOS": "14.0",
   "requiredFiles": [
@@ -27,6 +27,6 @@
     "Contents/Resources/Sims4/runtime.zip"
   ],
   "schema": 1,
-  "sha256": "5b0090d14cb46d160232bd08ca61737c49c81badd41163b450d1b2610454303e",
-  "version": "0.4.0"
+  "sha256": "08db09ee0c5d29242958072aabd17939aadc11a8357f30a2ea5f0a3f8459ec5c",
+  "version": "0.4.1"
 }

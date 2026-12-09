@@ -30,6 +30,9 @@ DEFAULT_STATE=Path.home()/'Library/Application Support/Sims4 Mac Modes'
 MODES=('offline-local','online-original','online-local')
 PROFILE=ROOT/'profiles/1.129.39.1230-arm64.json'
 JSON_OUTPUT=False
+UNMANAGED_LOCAL_MESSAGE=('Bekannter lokaler Modus erkannt. Verwaltungszustand und vollständige Originalsicherung fehlen. '
+                         'Eine unveränderte Original-App importieren, um Moduswechsel wieder zu ermöglichen.')
+MISSING_ORIGINAL_MESSAGE='Vollständige Originalsicherung oder Sicherungsmanifest fehlt; Moduswechsel sind gesperrt.'
 
 class Refused(RuntimeError):
     pass
@@ -444,6 +447,102 @@ class Manager:
     def original_path(self,state):
         return Path(state.get('original_path',str(self.app)))
 
+    def known_local_identity(self):
+        """Recognize a recorded local build without ever qualifying it as original."""
+        marker_path=self.app/'Contents/Resources/SimsMacMode.json'
+        no_link_parents(marker_path)
+        marker=read_json(marker_path)
+        if not isinstance(marker,dict):raise Refused('Kein bekannter lokaler Modus erkannt')
+        known_states=self.profile.get('known_local_states',[])
+        if not isinstance(known_states,list):raise Refused('Ungültiges Profil für bekannte lokale Modi')
+        for known in known_states:
+            if (not isinstance(known,dict) or set(known)!={'mode','main_sha256','code_resources_sha256'}
+                    or known.get('mode')not in ('offline-local','online-local')
+                    or any(not isinstance(known.get(k),str) or not re.fullmatch(r'[0-9a-f]{64}',known[k])
+                           for k in ('main_sha256','code_resources_sha256'))):
+                raise Refused('Ungültiges Profil für bekannte lokale Modi')
+        mismatch=None
+        for known in known_states:
+            mode=known.get('mode')
+            expected=local_mode_marker(mode,self.profile,self.packs)
+            if marker!=expected or any(type(marker.get(k))is not type(v)for k,v in expected.items()):continue
+            checks={self.profile['main_rel']:known['main_sha256'],**self.profile['critical'],
+                    'Contents/_CodeSignature/CodeResources':known['code_resources_sha256'],
+                    'Contents/Frameworks/SimsMacLocal.dylib':self.profile['assets']['native/build/SimsMacLocal.dylib'],
+                    'Contents/Resources/SimsPackManifest.json':self.profile['assets']['catalog/SimsPackManifest.json']}
+            for name,wanted in checks.items():
+                no_link_parents(self.app/name)
+                if file_digest(self.app/name)!=wanted:
+                    mismatch='Lokaler Modus stimmt nicht mit dem geprüften Profil überein: '+name
+                    break
+            else:
+                checks['Contents/Resources/SimsMacMode.json']=file_digest(marker_path)
+                return mode,checks
+        raise Refused(mismatch or 'Kein bekannter lokaler Modus erkannt')
+
+    def require_original_backup(self,state):
+        source=self.original_path(state)
+        if state.get('current_mode','online-original')!='online-original':
+            if source==self.app or not source.is_dir() or not state.get('original_manifest'):
+                raise Refused(MISSING_ORIGINAL_MESSAGE)
+            self.manifest(state['original_manifest'])
+        return source
+
+    def adoption_source(self,original_app):
+        """Read-only qualification; both source and installed app stay untouched."""
+        self.require_platform();self.assets();self.guard_journal();require_idle();self.require_preflight()
+        if self.state_path.exists():raise Refused('Ein Verwaltungszustand existiert bereits; Original-Import ist nicht verfügbar')
+        mode,critical=self.known_local_identity()
+        source=Path(os.path.abspath(original_app));no_link_parents(source)
+        if not source.is_dir():raise Refused('Ausgewählte Original-App fehlt: '+str(source))
+        for other in (self.app,self.directory,self.packs):
+            a=Path(unicodedata.normalize('NFC',str(source)).casefold())
+            b=Path(unicodedata.normalize('NFC',str(other)).casefold())
+            if a==b or a.is_relative_to(b) or b.is_relative_to(a):
+                raise Refused('Original-App muss getrennt von Spiel, Packs und Statusordner liegen')
+            if any(p.exists() and p.samefile(source)for p in (other,*other.parents)) or (
+                    other.exists() and any(p.samefile(other)for p in (source,*source.parents))):
+                raise Refused('Original-App muss getrennt von Spiel, Packs und Statusordner liegen')
+        if source.stat().st_dev!=self.app.stat().st_dev:
+            raise Refused('Original-App muss für die sichere APFS-Kopie auf demselben Volume liegen')
+        for name in (self.profile['main_rel'],*self.profile['critical']):no_link_parents(source/name)
+        self.original_identity(source,signature=True)
+        run(['/usr/bin/codesign','--verify','--deep','--strict',self.app])
+        return source,mode,critical
+
+    def adopt_original(self,original_app):
+        source,mode,critical=self.adoption_source(original_app)
+        original=tree_manifest(source,'original-import');current=tree_manifest(self.app,'current-import')
+        folder=self.directory/'candidates'/uuid.uuid4().hex;folder.mkdir(mode=0o700)
+        candidate=folder/'The Sims 4.app'
+        try:
+            clone_bundle(source,candidate)
+            self.original_identity(candidate,signature=True)
+            backup=tree_manifest(candidate,'import-copy-check')
+            if content_rows(backup)!=content_rows(original):raise Refused('Importierte Kopie entspricht nicht der Original-App')
+            durable_tree(candidate)
+            require_idle();self.guard_journal()
+            if self.state_path.exists():raise Refused('Verwaltungszustand wurde während des Imports angelegt; Import gestoppt')
+            self.original_identity(source,signature=True)
+            if not same_manifest(original,tree_manifest(source,'import-source-recheck')):
+                raise Refused('Original-App wurde während des Imports geändert')
+            if self.known_local_identity()!=(mode,critical) or not same_manifest(current,tree_manifest(self.app,'import-current-recheck')):
+                raise Refused('Installierte App wurde während des Imports geändert')
+            run(['/usr/bin/codesign','--verify','--deep','--strict',self.app])
+            if not same_manifest(backup,tree_manifest(candidate,'import-backup-recheck')):
+                raise Refused('Importierte Originalsicherung wurde während der Prüfung geändert')
+            require_idle()
+            state={'schema':1,'app_path':str(self.app),'original_path':str(candidate),
+                   'original_manifest':self.store_manifest(backup),'current_manifest':self.store_manifest(current),
+                   'current_mode':mode,'current_critical':critical,'prepared':{},
+                   'history':[{'at':stamp(),'action':'adopt-original','mode':mode,'installed_app_unchanged':True}]}
+            atomic_json(self.state_path,state)
+        except BaseException:
+            # A failed import never registers a partial backup or changes either input.
+            atomic_json(folder/'failed.json',{'at':stamp(),'action':'adopt-original','app_unchanged':True})
+            raise
+        return dict(self.status(),message='Original-App geprüft und als Sicherung importiert; installierte App unverändert')
+
     def guard_journal(self):
         if self.journal_path.exists():raise Refused('Unterbrochener Wechsel: zuerst „Wechsel Wiederherstellen“ ausführen')
 
@@ -451,9 +550,10 @@ class Manager:
         name=value['digest']+'.json';atomic_json(self.directory/'manifests'/name,value);return name
 
     def manifest(self,name):
-        if not re.fullmatch(r'[0-9a-f]{64}\.json',name):raise Refused('Ungültiger Manifestname')
+        if not isinstance(name,str) or not re.fullmatch(r'[0-9a-f]{64}\.json',name):raise Refused('Ungültiger Manifestname')
         m=read_json(self.directory/'manifests'/name)
-        if not m or m.get('digest')+'.json'!=name:raise Refused('Sicherungsmanifest fehlt')
+        if (not isinstance(m,dict) or not isinstance(m.get('digest'),str) or m['digest']+'.json'!=name
+                or not isinstance(m.get('entries'),list)):raise Refused('Sicherungsmanifest fehlt oder ist ungültig')
         if digest_bytes(json.dumps(m['entries'],sort_keys=True,separators=(',',':')).encode())!=m['digest']:
             raise Refused('Sicherungsmanifest wurde verändert')
         return m
@@ -469,9 +569,10 @@ class Manager:
 
     def status(self):
         state=self.state();blockers=[];supported=True;current=state.get('current_mode','online-original')
+        state_health='managed'if state else 'original';known_local=False;platform_ok=True;assets_ok=True
         local_preflight=self.preflight();restore_preflight=self.preflight(local=False)
         try:self.require_platform()
-        except Exception as e:blockers.append(str(e));supported=False
+        except Exception as e:blockers.append(str(e));supported=False;platform_ok=False
         try:
             if not state or current=='online-original':self.original_identity(self.app)
             else:
@@ -479,27 +580,42 @@ class Manager:
                 if not critical:raise Refused('Aktiver Zustand ist nicht vollständig dokumentiert')
                 for name,wanted in critical.items():
                     if file_digest(self.app/name)!=wanted:raise Refused('Installierte App wurde außerhalb des Werkzeugs geändert')
-        except Exception as e:blockers.append(str(e));current='unknown';supported=False
+        except Exception as e:
+            supported=False;current='unknown';state_health='unknown'
+            if not self.state_path.exists():
+                try:
+                    current,_=self.known_local_identity();known_local=True;state_health='unmanaged-local'
+                except Exception:pass
+            blockers.append(UNMANAGED_LOCAL_MESSAGE if known_local else str(e))
         try:self.assets()
-        except Exception as e:blockers.append(str(e));supported=False
+        except Exception as e:blockers.append(str(e));supported=False;assets_ok=False
+        backup_ok=True
+        if state and state.get('current_mode','online-original')!='online-original':
+            try:self.require_original_backup(state)
+            except Exception as e:
+                blockers.append(str(e));supported=False;backup_ok=False
+                if state_health=='managed':state_health='missing-original'
         busy=processes()
         if busy:blockers.append('Spiel/EA-Prozesse laufen: '+', '.join(x['name'] for x in busy))
         pending=read_json(self.journal_path)
-        if pending:blockers.append('Unterbrochener Wechsel wartet auf Wiederherstellung')
+        if self.journal_path.exists():blockers.append('Unterbrochener Wechsel wartet auf Wiederherstellung')
         prepared={k:v for k,v in state.get('prepared',{}).items() if Path(v['path']).is_dir()
                   and v.get('packs_root')==str(self.packs)
                   and v.get('native_patch_revision')==NATIVE_PATCH_REVISION
                   and v.get('critical',{}).get('Contents/Frameworks/SimsMacLocal.dylib')==
                       self.profile['assets']['native/build/SimsMacLocal.dylib']}
         original=self.original_path(state)
-        can_restore=bool(state.get('original_manifest') and original!=self.app and original.is_dir())
+        can_restore=bool(backup_ok and state.get('original_manifest') and original!=self.app and original.is_dir())
+        can_adopt=bool(known_local and platform_ok and assets_ok and local_preflight['ok'] and not busy
+                       and not self.state_path.exists() and not self.journal_path.exists())
         if current=='online-original' or can_restore:prepared['online-original']={'path':str(original)}
-        return {'ok':True,'current_mode':current,'supported':supported,'version':self.profile['game_version'],
+        return {'ok':True,'current_mode':current,'supported':supported,'state_health':state_health,
+                'can_adopt_original':can_adopt,'version':self.profile['game_version'],
                 'code_version':self.profile['code_version'],'app_path':str(self.app),'backup_path':str(original)if can_restore else '',
                 'state_path':str(self.directory),'packs_path':str(self.packs),'blockers':blockers,'processes':busy,'can_restore':can_restore,
                 'platform':{'system':sys.platform,'machine':platform.machine(),'macos_version':platform.mac_ver()[0],
                             'python_version':platform.python_version(),'frozen':bool(getattr(sys,'frozen',False))},
-                'preflight':{'prepare':local_preflight,'apply':local_preflight,'restore':restore_preflight},
+                'preflight':{'prepare':local_preflight,'apply':local_preflight,'restore':restore_preflight,'adopt-original':local_preflight},
                 'preflight_errors':local_preflight['errors'],
                 'can_recover':bool(pending),'prepared_modes':list(prepared),
                 'original_identity_verified':current=='online-original' and supported,
@@ -507,13 +623,13 @@ class Manager:
                             'prepared':m in prepared,'runtime_verified':False,
                             'reason':'; '.join((restore_preflight if m=='online-original' else local_preflight)['errors'])
                                      if supported else 'Installation oder Werkzeug zuerst prüfen'}for m in MODES},
-                'message':'Originalzustand erkannt'if current=='online-original'else 'Manueller Spieltest steht aus',
+                'message':UNMANAGED_LOCAL_MESSAGE if known_local else 'Originalzustand erkannt'if current=='online-original'else 'Manueller Spieltest steht aus',
                 'timings':self.timings()}
 
     def prepare(self,mode):
         self.require_platform();self.assets();self.guard_journal();require_idle()
         self.require_preflight(local=mode!='online-original')
-        state=self.state();source=self.original_path(state)
+        state=self.state();source=self.require_original_backup(state)
         self.original_identity(source,signature=True)
         original=tree_manifest(source,'original')
         if state.get('original_manifest') and not same_manifest(original,self.manifest(state['original_manifest'])):
@@ -625,7 +741,7 @@ class Manager:
             raise Refused('Vorbereiteter Modus stammt von einer älteren Werkzeugversion; erneut vorbereiten')
         if prepared.get('native_patch_revision')!=NATIVE_PATCH_REVISION:
             raise Refused('Vorbereiteter Modus enthält einen älteren Programmfix; erneut vorbereiten')
-        source=self.original_path(state)
+        source=self.require_original_backup(state)
         self.original_identity(source)
         if not same_manifest(tree_manifest(source,'original-backup'),self.manifest(state['original_manifest'])):
             raise Refused('Originalsicherung verändert; Wechsel gestoppt')
@@ -669,7 +785,18 @@ class Manager:
         return dict(self.status(),message='Zustand vor dem unterbrochenen Wechsel wiederhergestellt',retained_changed_path=str(candidate)if damaged else None)
 
     def validate(self):
-        state=self.state();self.assets();current=self.verify_current(state)
+        state=self.state();self.assets()
+        if not self.state_path.exists():
+            try:known=self.known_local_identity()
+            except Refused:known=None
+            if known:
+                run(['/usr/bin/codesign','--verify','--deep','--strict',self.app])
+                current=tree_manifest(self.app)
+                if self.known_local_identity()!=known:raise Refused('Installierte App wurde während der Prüfung geändert')
+                return dict(self.status(),
+                            message='Bekannter lokaler Modus und installierte App geprüft; Verwaltungszustand und vollständige Originalsicherung fehlen',
+                            validated_digest=current['digest'],original_backup_verified=False)
+        current=self.verify_current(state)
         run(['/usr/bin/codesign','--verify','--deep','--strict',self.app])
         if state.get('original_manifest'):
             original=self.original_path(state);self.original_identity(original,signature=True)
@@ -703,9 +830,10 @@ def main():
     # Accept --json before or after the command; the GUI uses the latter form.
     parser.add_argument('--json',action='store_true')
     subs=parser.add_subparsers(dest='command',required=True)
-    for command in ('status','prepare','apply','restore','recover','validate','timing-add','timing-list'):
+    for command in ('status','prepare','apply','restore','recover','validate','adopt-original','timing-add','timing-list'):
         p=subs.add_parser(command);p.add_argument('--json',action='store_true',default=argparse.SUPPRESS)
         if command in ('prepare','apply','timing-add'):p.add_argument('--mode',choices=MODES,required=True)
+        if command=='adopt-original':p.add_argument('--original-app',type=Path,required=True)
         if command=='timing-add':
             p.add_argument('--stage',choices=('menu','save'),required=True);p.add_argument('--seconds',type=float,required=True);p.add_argument('--notes',default='')
     args=parser.parse_args();JSON_OUTPUT=args.json
@@ -719,10 +847,14 @@ def main():
             manager.validate_timing(args.mode,args.stage,args.seconds,args.notes)
             with manager.state_locked():result=manager.timing_add(args.mode,args.stage,args.seconds,args.notes)
         else:
+            if args.command=='adopt-original':
+                # Reject an unsuitable source before creating any manager files.
+                manager.adoption_source(args.original_app)
             if args.command in ('prepare','apply','restore','recover'):
                 manager.require_preflight(local=args.command in ('prepare','apply') and args.mode!='online-original')
             with manager.locked():
                 if args.command in ('prepare','apply'):result=getattr(manager,args.command)(args.mode)
+                elif args.command=='adopt-original':result=manager.adopt_original(args.original_app)
                 else:result=getattr(manager,args.command)()
         emit('result',**result)
     except KeyboardInterrupt:

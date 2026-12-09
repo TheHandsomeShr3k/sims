@@ -23,6 +23,8 @@ struct MacModesView: View {
                 }
                 .simsPanel()
 
+                MacMissingOriginalNotice(model: model)
+
                 ForEach(MacGameMode.allCases) { mode in
                     Button {
                         model.selectedMode = mode
@@ -101,13 +103,14 @@ struct MacInstallationView: View {
                     HStack {
                         Text(L("Original-Sicherung", "Original backup")).font(SimsTheme.font(13, weight: 500))
                         Spacer()
-                        Text(model.backupPath.isEmpty ? L("Noch nicht bestätigt", "Not confirmed yet") : L("Vorhanden", "Available"))
+                        Text(model.hasUnmanagedLocalMode ? L("Fehlt", "Missing") : model.backupPath.isEmpty ? L("Noch nicht bestätigt", "Not confirmed yet") : L("Vorhanden", "Available"))
                             .font(SimsTheme.font(14))
                     }
                     if !model.backupPath.isEmpty {
                         Text(LT(model.backupPath)).font(SimsTheme.font(12, weight: 500)).foregroundStyle(SimsTheme.muted).textSelection(.enabled)
                     }
                 }.simsPanel()
+                MacMissingOriginalNotice(model: model)
                 HStack(spacing: 12) {
                     Button(L("Installation prüfen", "Validate installation")) { model.validateInstallation() }
                         .buttonStyle(SimsButtonStyle(primary: true)).disabled(!model.canRefresh)
@@ -183,6 +186,63 @@ struct MacProfilesView: View {
         .foregroundStyle(SimsTheme.ink)
         .sheet(item: $model.editorProfile) { profile in
             MacProfileEditor(model: model, initial: profile)
+        }
+    }
+}
+
+private struct MacMissingOriginalNotice: View {
+    @Bindable var model: MacModesModel
+
+    var body: some View {
+        if model.hasUnmanagedLocalMode {
+            VStack(alignment: .leading, spacing: 14) {
+                SimsNotice(title: L("Verwaltung wieder einrichten", "Set up management again"),
+                           message: L("Der lokale Spielmodus wurde erkannt. Der zugehörige Verwaltungszustand und die vollständige Originalsicherung fehlen. Deshalb bleiben Moduswechsel gesperrt.", "The local game mode was recognized. Its management state and complete original backup are missing, so mode switching remains unavailable."),
+                           symbol: "externaldrive.badge.exclamationmark", warning: true)
+                Text(L("Wähle eine vollständige, unveränderte Mac-Spiel-App derselben Version auf demselben APFS-Volume wie das installierte Spiel. Sie wird geprüft und als Originalsicherung kopiert. Einzelne Programmdateien oder Code-Backups reichen dafür nicht aus.", "Choose a complete, unmodified Mac game app of the same version on the same APFS volume as the installed game. It will be verified and copied as the original backup. Individual executables or code backups are not sufficient."))
+                    .font(SimsTheme.font(13, weight: 500)).foregroundStyle(SimsTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let original = model.originalBackupURL {
+                    Text(LT(original.path)).font(SimsTheme.font(12, weight: 500))
+                        .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 12) {
+                    Button(L("Originalsicherung auswählen …", "Choose original backup …")) { chooseOriginalBackup() }
+                        .buttonStyle(SimsButtonStyle()).disabled(!model.canAdoptOriginal)
+                    Button(L("Verwaltung wieder einrichten", "Set up management again")) { model.adoptOriginalBackup() }
+                        .buttonStyle(SimsButtonStyle(primary: true)).disabled(!model.canImportSelectedOriginal)
+                }
+                Text(L("Falls keine Originalsicherung mehr existiert, repariere das Spiel zuerst über die EA App und prüfe den Status anschließend erneut. Die Reparatur kann den lokalen Modus ersetzen und eine neuere Spielversion installieren, für die ein aktualisiertes Kompatibilitätsprofil nötig ist.", "If no original backup remains, repair the game through the EA app, then check its status again. Repair may replace the local mode and install a newer game version that needs an updated compatibility profile."))
+                    .font(SimsTheme.font(12, weight: 500)).foregroundStyle(SimsTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .simsPanel(padding: 20)
+        }
+    }
+
+    private func chooseOriginalBackup() {
+        guard model.canAdoptOriginal else { return }
+        let profileID = model.selectedProfile?.id
+        let panel = NSOpenPanel()
+        panel.title = L("Vollständige Original-App auswählen", "Choose the complete original app")
+        panel.message = L("Wähle die unveränderte Mac-Spiel-App derselben Version als Sicherung.", "Choose an unmodified Mac game app of the same version as the backup.")
+        panel.prompt = L("Auswählen", "Choose")
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.allowsMultipleSelection = false
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.canCreateDirectories = false
+        // Keep SwiftUI's event loop running while AppKit presents the picker.
+        // Selection is rechecked because a status/profile may change meanwhile.
+        let completion: (NSApplication.ModalResponse) -> Void = { response in
+            guard response == .OK, let url = panel.url,
+                  model.selectedProfile?.id == profileID else { return }
+            model.selectOriginalBackup(url)
+        }
+        if let window = NSApp.keyWindow {
+            panel.beginSheetModal(for: window, completionHandler: completion)
+        } else {
+            panel.begin(completionHandler: completion)
         }
     }
 }

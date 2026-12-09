@@ -7,6 +7,13 @@
   "main_sha256": "8c48af71e1433c297657eaab90a5809b918bc6e4aa6ec21b5924d2cd03e566b3",
   "arm64_sha256": "d823676080118582d8ad00da60dc702a51d3e8598982c2866b21cb28511e83cd",
   "text_sha256": "dee9f00879d5ad783de761f685759674b5614a2aff5e07a52526fc400fb0a555",
+  "known_local_states": [
+    {
+      "mode": "online-local",
+      "main_sha256": "6c04fcecc3c0b6afce50e8b034391f31e41e98a10b1affdde138ed70a8a0aa79",
+      "code_resources_sha256": "7c1ddc717e6205c5b56476f13869419a169a93642ae5597bfdc3305378f50b08"
+    }
+  ],
   "critical": {
     "Contents/Info.plist": "398b44ecfbdfe3654fd921cf6d9bb03980109c51e973b9552db7b2e7db69841d",
     "Contents/Resources/Default.ini": "fdf9d8e0fc03271feabdae499c7c6f6dcb79132d87d9172f733cf9f1c50f9c0b",

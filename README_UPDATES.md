@@ -35,15 +35,15 @@ A manifest has this schema (replace the illustrative SHA-256 values with generat
 ```json
 {
   "schema": 1,
-  "version": "0.4.0",
-  "build": 4,
+  "version": "0.4.1",
+  "build": 5,
   "bundleIdentifier": "dev.porttoios.mac",
   "minimumMacOS": "14.0",
   "architecture": "arm64",
-  "asset": "sims-0.4.0-macOS.zip",
+  "asset": "sims-0.4.1-macOS.zip",
   "sha256": "<64 lowercase hex characters>",
   "components": {
-    "app": "0.4.0",
+    "app": "0.4.1",
     "runtime": "1.33",
     "profiles": "sha256:<profile inventory digest>",
     "tools": "sha256:<Mac controller digest>",
@@ -73,7 +73,7 @@ From the project directory, after building and packaging the app:
 ```sh
 python3 scripts/make-update-release.py \
   --app dist/sims.app \
-  --archive ../sims-0.4.0-macOS.zip \
+  --archive ../sims-0.4.1-macOS.zip \
   --output ../sims-release-metadata
 ```
 

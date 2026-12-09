@@ -29,6 +29,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--app', type=Path, default=ROOT / 'dist/sims.app')
     parser.add_argument('--output', type=Path, default=ROOT.parent)
+    parser.add_argument('--source-only', action='store_true', help='Package source after generating the release manifest')
     args = parser.parse_args()
     app = args.app.resolve()
     with (app / 'Contents/Info.plist').open('rb') as stream:
@@ -39,22 +40,25 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     app_zip = args.output / f'sims-{version}-macOS.zip'
     source_zip = args.output / 'sims-Quellcode.zip'
-    for path in (app_zip, source_zip):
+    outputs = (source_zip,) if args.source_only else (app_zip, source_zip)
+    for path in outputs:
         if path.exists():
             raise SystemExit(f'Output already exists: {path.name}')
-    with zipfile.ZipFile(app_zip, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-        add_path(archive, app, 'sims.app')
+    if not args.source_only:
+        with zipfile.ZipFile(app_zip, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+            add_path(archive, app, 'sims.app')
     with zipfile.ZipFile(source_zip, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-        for item in [ROOT / 'Package.swift', *sorted(ROOT.glob('README*.md'))]:
+        for item in [ROOT / 'Package.swift', ROOT / 'CURRENT_STATUS.md', *sorted(ROOT.glob('README*.md'))]:
             add_path(archive, item, 'sims-source/' + item.name)
-        for folder in ('Sources', 'Tests', 'ProfileAssets', 'ResourceAssets'):
+        for folder in ('Sources', 'Tests', 'ProfileAssets', 'ResourceAssets', 'Release'):
             add_path(archive, ROOT / folder, 'sims-source/' + folder)
         for folder, suffixes in [('scripts', {'.py', '.sh', '.swift'}), ('RuntimeSource', {'.py', '.h', '.m', '.patch'})]:
             for item in sorted((ROOT / folder).iterdir()):
                 if item.is_file() and item.suffix in suffixes:
                     add_path(archive, item, 'sims-source/' + folder + '/' + item.name)
+        add_path(archive, ROOT / 'scripts/controller-runtime', 'sims-source/scripts/controller-runtime')
         add_path(archive, ROOT / 'RuntimeSource/Frozen-1.31/SimsCompat.m', 'sims-source/RuntimeSource/Frozen-1.31/SimsCompat.m')
-    for path in (app_zip, source_zip):
+    for path in outputs:
         with zipfile.ZipFile(path) as archive:
             if archive.testzip() is not None:
                 raise SystemExit(f'Invalid archive: {path.name}')

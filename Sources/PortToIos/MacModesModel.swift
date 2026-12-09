@@ -43,6 +43,7 @@ final class MacModesModel {
     private(set) var diagnostic = ""
     private(set) var progressFraction: Double?
     private(set) var progressMessage = ""
+    private(set) var originalBackupURL: URL?
     private var outcomeDE = "Bereit für die Statusprüfung."
     private var outcomeEN = "Ready to check the installation."
 
@@ -73,6 +74,7 @@ final class MacModesModel {
     var statusShort: String {
         if isBusy { return L("Vorgang läuft", "Working") }
         if !hasStatus { return L("Nicht geprüft", "Not checked") }
+        if hasUnmanagedLocalMode { return L("Originalsicherung fehlt", "Original backup missing") }
         if !blockingReasons.isEmpty { return L("Wechsel gesperrt", "Switch unavailable") }
         return gate.supported ? L("Bereit", "Ready") : L("Nicht unterstützt", "Unsupported")
     }
@@ -91,6 +93,9 @@ final class MacModesModel {
     var canApply: Bool { gate.canApply(selectedMode.rawValue) }
     var canRestore: Bool { gate.canRestore }
     var canRecover: Bool { gate.canRecover }
+    var hasUnmanagedLocalMode: Bool { hasStatus && snapshot["state_health"] as? String == "unmanaged-local" }
+    var canAdoptOriginal: Bool { gate.canAdoptOriginal }
+    var canImportSelectedOriginal: Bool { canAdoptOriginal && originalBackupURL != nil }
     var availableController: Bool { controllerURL != nil }
     var isExternallyBusy: Bool { externalOperationIsActive() }
 
@@ -105,6 +110,7 @@ final class MacModesModel {
 
     func availabilityText(for mode: MacGameMode) -> String {
         guard hasStatus else { return L("Noch nicht geprüft", "Not checked yet") }
+        if hasUnmanagedLocalMode && currentModeID == mode.rawValue { return L("Erkannter Modus", "Recognized mode") }
         guard gate.available(mode.rawValue) else { return L("Nicht verfügbar", "Unavailable") }
         if currentModeID == mode.rawValue { return L("Aktiver Modus", "Active mode") }
         return gate.prepared(mode.rawValue) ? L("Vorbereitet", "Prepared") : L("Vorbereitung nötig", "Preparation needed")
@@ -154,6 +160,16 @@ final class MacModesModel {
     func recoverInterruptedChange() {
         guard canRecover else { return }
         run(["recover"], de: "Unterbrochener Wechsel wird zurückgesetzt …", en: "Recovering the interrupted switch …")
+    }
+    func selectOriginalBackup(_ url: URL) {
+        guard canAdoptOriginal, url.isFileURL, url.pathExtension.lowercased() == "app" else { return }
+        originalBackupURL = url.standardizedFileURL
+    }
+    func adoptOriginalBackup() {
+        guard canImportSelectedOriginal, let originalBackupURL else { return }
+        run(["adopt-original", "--original-app", originalBackupURL.path],
+            de: "Original-App wird geprüft und als Sicherung übernommen …",
+            en: "Verifying and importing the original app as a backup …")
     }
 
     func selectProfile(_ id: UUID) {
@@ -234,6 +250,7 @@ final class MacModesModel {
                 self.profileStore = store
                 self.snapshot = [:]
                 self.hasStatus = false
+                self.originalBackupURL = nil
                 self.notifyInstallationAfterStatus = false
                 self.isBusy = false
                 self.editorProfile = nil
@@ -305,6 +322,7 @@ final class MacModesModel {
         if isStatus {
             hasStatus = ok
             snapshot = ok ? data : [:]
+            if ok && !hasUnmanagedLocalMode { originalBackupURL = nil }
         }
         if !ok {
             operationFailed = true
@@ -323,6 +341,9 @@ final class MacModesModel {
             case "apply": setOutcome("Modus angewendet.", "Mode applied.")
             case "restore": setOutcome("Original wiederhergestellt.", "Original restored.")
             case "recover": setOutcome("Unterbrochener Wechsel zurückgesetzt.", "Interrupted switch recovered.")
+            case "adopt-original":
+                originalBackupURL = nil
+                setOutcome("Originalsicherung geprüft und übernommen. Die Verwaltung ist wieder eingerichtet; der Spielmodus wurde nicht gewechselt.", "Original backup verified and imported. Management is set up again; the game mode has not changed.")
             default: setOutcome("Vorgang abgeschlossen.", "Operation complete.")
             }
         }
@@ -331,7 +352,7 @@ final class MacModesModel {
         if ControllerResultPolicy.needsStatusRefreshAfterFailure(command) {
             // Even a refused/failed swap can have changed files before returning.
             // Invalidate the port inspection after its next trustworthy status.
-            notifyInstallationAfterStatus = true
+            if command != "adopt-original" { notifyInstallationAfterStatus = true }
             run(["status"], de: "Status wird aktualisiert …", en: "Refreshing the status …", preserveOutcome: true)
         } else if isStatus {
             if ok && notifyInstallationAfterStatus {

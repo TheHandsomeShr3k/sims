@@ -19,7 +19,7 @@ enum ControllerResultPolicy {
     }
 
     static func needsStatusRefreshAfterFailure(_ command: String) -> Bool {
-        ["prepare", "apply", "restore", "recover"].contains(command)
+        ["prepare", "apply", "restore", "recover", "adopt-original"].contains(command)
     }
 }
 
@@ -93,4 +93,13 @@ struct ControllerActionGate {
         return hasStatus && !busy && blockers.isEmpty && capability && preflightAllows("restore")
     }
     var canRecover: Bool { hasStatus && !busy && snapshot["can_recover"] as? Bool == true }
+    var canAdoptOriginal: Bool {
+        // The expected missing-backup blocker prevents switching, not importing
+        // an independently verified original. Only the backend grants this
+        // capability after its process, journal and exact-recipe checks.
+        hasStatus && !busy && snapshot["state_health"] as? String == "unmanaged-local"
+            && ["offline-local", "online-local"].contains(snapshot["current_mode"] as? String ?? "")
+            && snapshot["supported"] as? Bool == false && snapshot["can_recover"] as? Bool != true
+            && snapshot["can_adopt_original"] as? Bool == true && preflightAllows("adopt-original")
+    }
 }
