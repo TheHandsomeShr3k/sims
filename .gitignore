@@ -1,0 +1,15 @@
+.DS_Store
+.build/
+.swiftpm/
+dist/
+verification/
+__pycache__/
+*.pyc
+RuntimeSource/build/
+RuntimeSource/Frozen-*/build/
+*.xcuserstate
+xcuserdata/
+.env
+.env.*
+*.p12
+*.mobileprovision

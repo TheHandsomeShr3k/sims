@@ -1,0 +1,537 @@
+{
+  "schema": 1,
+  "supportedGameVersion": "1.129.39.1230",
+  "runtimeVersion": "1.33",
+  "defaultINIHash": "fdf9d8e0fc03271feabdae499c7c6f6dcb79132d87d9172f733cf9f1c50f9c0b",
+  "macExecutableSHA256": [
+    "8c48af71e1433c297657eaab90a5809b918bc6e4aa6ec21b5924d2cd03e566b3",
+    "d823676080118582d8ad00da60dc702a51d3e8598982c2866b21cb28511e83cd",
+    "6c04fcecc3c0b6afce50e8b034391f31e41e98a10b1affdde138ed70a8a0aa79"
+  ],
+  "runtimeArchiveSHA256": "796f4adf9740dd58afd63ca228dce3e59f253c7fe082d81f00baaf8256e822f1",
+  "manifestSHA256": "ac6e6f6202d90a437ae257025e387844e0aff0d39154bf5c888e5f519a6e6f15",
+  "runtimeUncompressedBytes": 165733063,
+  "baseDataFiles": [
+    {
+      "path": "Client/ClientDeltaBuild0.package",
+      "bytes": 1885337278,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientDeltaBuild1.package",
+      "bytes": 840363673,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientDeltaBuild2.package",
+      "bytes": 766611899,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientDeltaBuild3.package",
+      "bytes": 852571968,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientDeltaBuild4.package",
+      "bytes": 782505410,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientDeltaBuild5.package",
+      "bytes": 781815244,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientDeltaBuild6.package",
+      "bytes": 1635744764,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientDeltaBuild7.package",
+      "bytes": 1655770125,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientDeltaBuild8.package",
+      "bytes": 1749177805,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientFullBuild0.package",
+      "bytes": 754360553,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientFullBuild1.package",
+      "bytes": 1071436971,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientFullBuild2.package",
+      "bytes": 805480945,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientFullBuild3.package",
+      "bytes": 1096721524,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientFullBuild4.package",
+      "bytes": 930834184,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientFullBuild5.package",
+      "bytes": 832363883,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientFullBuild6.package",
+      "bytes": 1011045915,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientFullBuild7.package",
+      "bytes": 961993920,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClientFullBuild8.package",
+      "bytes": 985964838,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/ClipHeader.package",
+      "bytes": 6866128,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Resource.cfg",
+      "bytes": 1056,
+      "sha256": "40b07b4fad1270554dd6ad46e6cf572e1570c58ff25afbf2f514ab7f2eb25030"
+    },
+    {
+      "path": "Client/Resource_LE.cfg",
+      "bytes": 465,
+      "sha256": "f83d009692117f16485bd1d87a0a8c22b361bfe8844b7aea7d4d33d5ebdbd956"
+    },
+    {
+      "path": "Client/Strings_CHS_CN.package",
+      "bytes": 10212766,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_CHT_CN.package",
+      "bytes": 8172739,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_CZE_CZ.package",
+      "bytes": 7681155,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_DAN_DK.package",
+      "bytes": 6297882,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_DUT_NL.package",
+      "bytes": 7253777,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_ENG_US.package",
+      "bytes": 6316397,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_FIN_FI.package",
+      "bytes": 7597689,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_FRE_FR.package",
+      "bytes": 7081770,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_GER_DE.package",
+      "bytes": 6682535,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_ITA_IT.package",
+      "bytes": 6931970,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_JPN_JP.package",
+      "bytes": 7197508,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_KOR_KR.package",
+      "bytes": 10347978,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_NOR_NO.package",
+      "bytes": 6677085,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_POL_PL.package",
+      "bytes": 7241766,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_POR_BR.package",
+      "bytes": 7207052,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_RUS_RU.package",
+      "bytes": 8185643,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_SPA_ES.package",
+      "bytes": 7510567,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/Strings_SWE_SE.package",
+      "bytes": 6137301,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/UI.package",
+      "bytes": 181686284,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/magalog.package",
+      "bytes": 19088427,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/magalog2.package",
+      "bytes": 8282728,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/thumbnails.package",
+      "bytes": 350987536,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/thumbnails2.package",
+      "bytes": 73435349,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/thumbnailsdeltabg1.package",
+      "bytes": 299147176,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/thumbnailsdeltapack1.package",
+      "bytes": 172075442,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/BG_Engagement_01.world",
+      "bytes": 5931095,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/BG_Engagement_02.world",
+      "bytes": 2019579,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/BG_Engagement_03.world",
+      "bytes": 1916227,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/CAS_GCW.world",
+      "bytes": 408298,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/GD_GardenCommunity_01_LL.world",
+      "bytes": 2133102,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/GD_GardenEstate_02.world",
+      "bytes": 3002211,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/GD_GardenPark_01.world",
+      "bytes": 2518425,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/GD_GardenSuburbs_01_LL.world",
+      "bytes": 2450968,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/GD_GardenWard_01_LL.world",
+      "bytes": 2892355,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/GD_RBH_glade_01.world",
+      "bytes": 923634,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/GD_wardVenue_01.world",
+      "bytes": 5316464,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/SO_CactusBeach_01.world",
+      "bytes": 6233993,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/SO_CactusVenus_01.world",
+      "bytes": 4900844,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/SO_DesertPark_01.world",
+      "bytes": 2309394,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/SO_RBH_Cave_01.world",
+      "bytes": 615605,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/SO_SkywardPalms_01.world",
+      "bytes": 3032393,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/SO_celebrityEstates_01.world",
+      "bytes": 5325023,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Shared/Worlds/Areas/SO_retroSuburbs_01.world",
+      "bytes": 3929694,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Simulation/Gameplay/base.zip",
+      "bytes": 1830063,
+      "sha256": "91d27491d114a11b108e6f1342c28fdfd52f51afb7dc98fbb5b9e82f3caca6e6"
+    },
+    {
+      "path": "Simulation/Gameplay/core.zip",
+      "bytes": 332162,
+      "sha256": "2f7d8af79e8fb928c163a20dc5597afb97677d4705accc127a725c0f4d4b5e7f"
+    },
+    {
+      "path": "Simulation/Gameplay/simulation.zip",
+      "bytes": 10143292,
+      "sha256": "355e5cd305d229d191baff132147e3a72a226d8a06397fef1536abafe92b8c68"
+    },
+    {
+      "path": "Simulation/Resource.cfg",
+      "bytes": 225,
+      "sha256": "2554d53fceb52d1b7c71f16910f783cfc9911cdd42e15ac83a423e747c0f915b"
+    },
+    {
+      "path": "Simulation/Resource_LE.cfg",
+      "bytes": 93,
+      "sha256": "968b72a96b8867b557e0dc956329bd0f3415c80acaf947c73b15bd24c872b485"
+    },
+    {
+      "path": "Simulation/SimulationDeltaBuild0.package",
+      "bytes": 70466629,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Simulation/SimulationFullBuild0.package",
+      "bytes": 24788352,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Simulation/SimulationPreload.package",
+      "bytes": 53474585,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Simulation/magalog.package",
+      "bytes": 190587,
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Simulation/magalog2.package",
+      "bytes": 134190,
+      "header12": "444250460200000001000000"
+    }
+  ],
+  "nativePackIDs": {
+    "SP01": 1,
+    "GP01": 2,
+    "EP01": 3,
+    "SP02": 4,
+    "FP01": 5,
+    "GP02": 6,
+    "SP03": 7,
+    "SP04": 8,
+    "EP02": 9,
+    "GP03": 10,
+    "SP05": 11,
+    "SP06": 12,
+    "SP07": 13,
+    "SP08": 14,
+    "SP09": 15,
+    "SP10": 16,
+    "GP04": 17,
+    "GP05": 18,
+    "GP06": 19,
+    "GP07": 20,
+    "GP08": 21,
+    "GP09": 22,
+    "GP10": 23,
+    "EP03": 24,
+    "EP04": 25,
+    "EP05": 26,
+    "EP06": 27,
+    "EP07": 28,
+    "EP08": 29,
+    "EP09": 30,
+    "EP10": 31,
+    "SP11": 32,
+    "SP12": 33,
+    "SP13": 34,
+    "SP14": 35,
+    "SP15": 36,
+    "SP16": 37,
+    "SP17": 38,
+    "SP18": 39,
+    "SP19": 40,
+    "SP20": 41,
+    "SP21": 42,
+    "SP22": 43,
+    "SP23": 44,
+    "SP24": 45,
+    "SP25": 46,
+    "SP26": 47,
+    "SP27": 48,
+    "SP28": 49,
+    "SP29": 50,
+    "SP30": 51,
+    "EP11": 52,
+    "EP12": 53,
+    "EP13": 54,
+    "EP14": 55,
+    "EP15": 56,
+    "EP16": 57,
+    "EP17": 58,
+    "EP18": 59,
+    "EP19": 60,
+    "EP20": 61,
+    "GP11": 62,
+    "GP12": 63,
+    "GP13": 64,
+    "GP14": 65,
+    "GP15": 66,
+    "GP16": 67,
+    "GP17": 68,
+    "GP18": 69,
+    "GP19": 70,
+    "GP20": 71,
+    "SP31": 72,
+    "SP32": 73,
+    "SP33": 74,
+    "SP34": 75,
+    "SP35": 76,
+    "SP36": 77,
+    "SP37": 78,
+    "SP38": 79,
+    "SP39": 80,
+    "SP40": 81,
+    "SP41": 82,
+    "SP42": 83,
+    "SP43": 84,
+    "SP44": 85,
+    "SP45": 86,
+    "SP46": 87,
+    "SP47": 88,
+    "SP48": 89,
+    "SP49": 90,
+    "SP50": 91,
+    "SP51": 92,
+    "SP52": 93,
+    "SP53": 94,
+    "SP54": 95,
+    "SP55": 96,
+    "SP56": 97,
+    "SP57": 98,
+    "SP58": 99,
+    "SP59": 100,
+    "SP60": 101,
+    "SP61": 102,
+    "SP62": 103,
+    "SP63": 104,
+    "SP64": 105,
+    "SP65": 106,
+    "SP66": 107,
+    "SP67": 108,
+    "SP68": 109,
+    "SP69": 110,
+    "SP70": 111,
+    "SP71": 112,
+    "SP72": 113,
+    "SP73": 114,
+    "SP74": 115,
+    "SP75": 116,
+    "SP76": 117,
+    "SP77": 118,
+    "SP78": 119,
+    "SP79": 120,
+    "SP80": 121,
+    "SP81": 122,
+    "SP82": 123,
+    "SP83": 124,
+    "SP84": 125,
+    "SP85": 126,
+    "SP86": 127,
+    "SP87": 128,
+    "SP88": 129,
+    "SP89": 130,
+    "SP90": 131,
+    "SP91": 132,
+    "SP92": 133,
+    "SP93": 134,
+    "SP94": 135,
+    "SP95": 136,
+    "SP96": 137,
+    "SP97": 138,
+    "SP98": 139,
+    "SP99": 140,
+    "EP21": 141,
+    "EP22": 142,
+    "EP23": 143,
+    "EP24": 144,
+    "EP25": 145,
+    "EP26": 146,
+    "EP27": 147,
+    "EP28": 148,
+    "EP29": 149
+  }
+}

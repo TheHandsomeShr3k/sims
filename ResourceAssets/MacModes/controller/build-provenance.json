@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "python_version": "3.14.6",
+  "python_distribution": "python.org framework installer",
+  "python_framework_sha256": "9fab929b9e1e4ebb1f991ed5b65e88acaf9053df7e76cfd8b35d0513b1f43f6e",
+  "python_source": "https://www.python.org/downloads/release/python-3146/",
+  "python_original_signer": "Developer ID Application: Python Software Foundation (BMM5U3QVKW)",
+  "pyinstaller_version": "6.22.3",
+  "architecture": "arm64",
+  "build_os": "27.0.1",
+  "deployment_target": "12.0",
+  "compatibility_note": "Mach-O targets are checked against 12.0. Runtime execution is verified only on the build OS; macOS 12 through 26 require separate device testing.",
+  "reproduction": "CPython 3.14.6 python.org framework; Xcode Command Line Tools; run gui/build_controller.sh. Build dependencies are wheel-hash pinned. Signed binary hashes may vary across toolchain/host versions.",
+  "controller_source_sha256": {
+    "scripts/binds.py": "1f255e0c38234aaaa10b3eda4c699585e7383d0e17d57be017df66a7d218be08",
+    "scripts/macho.py": "f4f4e3c6794492ccb23094ebc1f557bb99f77b98042cddbb359cef118629ec68",
+    "scripts/patch_native.py": "0e5cab48f10e0afffb3a069a9633728d311a5a6ec91801965c1651acc2a3d5ec",
+    "scripts/sims4_modes.py": "5d19d0a6b02cdf0903526549770bf8a83502205585266e2f9bf525dcdc3df02d"
+  },
+  "zstandard_license": {
+    "source": "https://raw.githubusercontent.com/facebook/zstd/v1.5.7/LICENSE",
+    "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+  },
+  "liblzma_license": {
+    "source": "https://raw.githubusercontent.com/tukaani-project/xz/v5.2.3/COPYING",
+    "sha256": "c4f8e14fafe458d84808a4cd8b69f94673ebe2bf8fc992291629a69ac12218f8"
+  }
+}

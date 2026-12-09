@@ -1,0 +1,382 @@
+--- Frozen-1.31/SimsCompat.m
++++ SimsCompat.m
+@@ -6576,9 +6576,9 @@
+ 
+ #include "PortContentRoot.h"
+ 
+-typedef struct {SCDLCCatalogEntry entries[SC_DLC_PACK_LIMIT];size_t health_invalid;char health_invalid_ids[SC_DLC_PACK_LIMIT][6];size_t count,invalid,delta_only;uint64_t bytes_read,files_checked;bool roots_absent;} SCDLCMeasurement;
++typedef struct {SCDLCCatalogEntry entries[SC_DLC_PACK_LIMIT];size_t health_invalid;char health_invalid_ids[SC_DLC_PACK_LIMIT][6];size_t count,invalid,delta_only,discovered,unsupported,incompatible;char unsupported_ids[SC_DLC_PACK_LIMIT][6],incompatible_ids[SC_DLC_PACK_LIMIT][6],incompatible_versions[SC_DLC_PACK_LIMIT][128];uint64_t bytes_read,files_checked;bool roots_absent;} SCDLCMeasurement;
+ static char sc_dlc_source_root[PATH_MAX],sc_dlc_full_root[PATH_MAX],sc_dlc_content_root[PATH_MAX],sc_dlc_bundle[PATH_MAX],sc_dlc_external_root[PATH_MAX];
+-static bool sc_dlc_bundled_content;
++static bool sc_dlc_bundled_content,sc_dlc_dynamic_packs;
+ static _Atomic(bool) sc_dlc_paths_ready;
+ static _Atomic(unsigned) sc_dlc_catalog_state; // 0 unmeasured,1 measuring,2 immutable ready,3 failed closed.
+ static SCDLCMeasurement sc_dlc_measured;
+@@ -6668,6 +6668,8 @@
+     seen=0;found=0;valid=valid&&hasVersion&&sc_dlc_inventory(packFD,paths,directories,@"",&seen,&found)&&found==paths.count+directories.count&&fstat(packFD,&after)==0&&sc_dlc_same_stat(&before,&after)&&fstatat(root,pack.UTF8String,&pathAfter,AT_SYMLINK_NOFOLLOW)==0&&sc_dlc_same_stat(&after,&pathAfter);
+     close(packFD);return valid;
+ }
++#include "PortPackDiscovery.h"
++
+ static const char sc_dlc_native_pack_ids[149][6];
+ #define SC_CH_PACK_IDS sc_dlc_native_pack_ids
+ #ifndef SC_CONTENT_HEALTH_CORE_H
+@@ -6862,7 +6864,9 @@
+ }
+ #endif
+ 
+-static bool sc_dlc_measure(NSData *manifest,const char *expectedHash,int documents,int external,int bundle,SCDLCMeasurement *result) {
++#include "PortPackCatalog.h"
++
++static bool sc_dlc_measure(NSData *manifest,const char *expectedHash,int documents,int external,int bundle,bool dynamicPacks,SCDLCMeasurement *result) {
+     memset(result,0,sizeof(*result));
+     if(!manifest || !manifest.length || manifest.length>4*1024*1024 || !expectedHash || strcmp(sc_dlc_digest(manifest).UTF8String,expectedHash))return false;
+     id object=[NSJSONSerialization JSONObjectWithData:manifest options:0 error:NULL];
+@@ -6915,6 +6919,7 @@
+         strlcpy(entry->full_assets_version,f.assets_version,sizeof entry->full_assets_version);
+         strlcpy(entry->delta_assets_version,d.assets_version,sizeof entry->delta_assets_version);
+     }
++    if(dynamicPacks&&!sc_port_pack_discovery(roots,errors,external>=0,packs,baseVersion.game_version,result))rootsStable=NO;
+     for(size_t i=0;i<4;i++)if(roots[i]>=0){
+         struct stat current;int parent=i<2?documents:external;
+         rootsStable=rootsStable&&fstatat(parent,i%2?"Delta":"The Sims 4 Packs",&current,AT_SYMLINK_NOFOLLOW)==0&&sc_dlc_same_stat(&before[i],&current);
+@@ -6934,6 +6939,7 @@
+         NSString *external=[NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
+         if(!external.fileSystemRepresentation||strlcpy(sc_dlc_external_root,external.fileSystemRepresentation,sizeof sc_dlc_external_root)>=sizeof sc_dlc_external_root)return;
+         sc_dlc_bundled_content=content.bundled;
++        if(!sc_port_content_mode(NSBundle.mainBundle.infoDictionary[@"PortToIosDynamicPacks"],&sc_dlc_dynamic_packs))return;
+         int n=snprintf(sc_dlc_full_root,sizeof(sc_dlc_full_root),"%s/The Sims 4 Packs",d);if(n<=0||(size_t)n>=sizeof(sc_dlc_full_root))return;
+         atomic_store_explicit(&sc_dlc_paths_ready,true,memory_order_release);
+     } @finally {close(content.descriptor);}
+@@ -6955,7 +6961,7 @@
+         if(bundle>=0&&docs>=0&&manifestFD>=0&&fstat(manifestFD,&st)==0&&st.st_size>0&&st.st_size<=4*1024*1024){
+             size_t n=(size_t)st.st_size;NSMutableData *data=[NSMutableData dataWithLength:n];size_t got=0;
+             while(got<n){ssize_t k=pread(manifestFD,(char *)data.mutableBytes+got,n-got,(off_t)got);if(k<0&&errno==EINTR)continue;if(k<=0)break;got+=(size_t)k;}
+-            if(got==n)valid=sc_dlc_measure(data,SC_DLC_EXPECTED_MANIFEST_SHA256,docs,external,bundle,&sc_dlc_measured);
++            if(got==n)valid=sc_dlc_measure(data,SC_DLC_EXPECTED_MANIFEST_SHA256,docs,external,bundle,sc_dlc_dynamic_packs,&sc_dlc_measured);
+         }
+         if(manifestFD>=0)close(manifestFD);if(bundle>=0)close(bundle);if(docs>=0)close(docs);if(external>=0)close(external);
+     }
+@@ -7407,17 +7413,21 @@
+     for(size_t i=0;i<sizeof sc_ui_dlc_guards/sizeof sc_ui_dlc_guards[0];i++)
+         if(!sc_ui_dlc_guard_bytes(base,&sc_ui_dlc_guards[i]))return false;
+     sc_ui_dlc_state.base=base;sc_ui_dlc_state.selection_consistent=true;
+-    size_t count=SC_UI_DLC_SELECTED_COUNT();
+-    if(count>113)sc_ui_dlc_state.selection_consistent=false;
++    size_t count=SC_UI_DLC_SELECTED_COUNT(),mapped=0;uint32_t seen[149]={0};
++    if(count>149)sc_ui_dlc_state.selection_consistent=false;
+     else for(size_t i=0;i<count;i++){
+         uint32_t pack=SC_UI_DLC_SELECTED_ENUM(i);uint64_t product=0;const char *offer=NULL;
++        if(!pack||pack>149){sc_ui_dlc_state.selection_consistent=false;break;}
++        for(size_t j=0;j<i;j++)if(seen[j]==pack)sc_ui_dlc_state.selection_consistent=false;
++        seen[i]=pack;if(!sc_ui_dlc_state.selection_consistent)break;
+         for(size_t j=0;j<113;j++)if(sc_ui_dlc_product_map[j].pack_enum==pack){product=sc_ui_dlc_product_map[j].product_id;offer=sc_ui_dlc_product_map[j].offer_id;}
+-        if(!product){sc_ui_dlc_state.selection_consistent=false;break;}
+-        for(size_t j=0;j<i;j++)if(sc_ui_dlc_state.enums[j]==pack)sc_ui_dlc_state.selection_consistent=false;
+-        if(!sc_ui_dlc_state.selection_consistent)break;
+-        sc_ui_dlc_state.enums[i]=pack;sc_ui_dlc_state.products[i]=product;sc_ui_dlc_state.offers[i]=offer;
+-    }
+-    sc_ui_dlc_state.count=sc_ui_dlc_state.selection_consistent?count:0;
++        // A newly discovered native content ID has no invented shop/UI record.
++        // Preserve the existing mapped subset instead of disabling it globally.
++        if(!product)continue;
++        if(mapped>=113){sc_ui_dlc_state.selection_consistent=false;break;}
++        sc_ui_dlc_state.enums[mapped]=pack;sc_ui_dlc_state.products[mapped]=product;sc_ui_dlc_state.offers[mapped]=offer;mapped++;
++    }
++    sc_ui_dlc_state.count=sc_ui_dlc_state.selection_consistent?mapped:0;
+     atomic_store_explicit(&sc_ui_dlc_prepared,true,memory_order_release);return true;
+ }
+ 
+@@ -7925,7 +7935,7 @@
+         }
+         // Do not read/write a reference to paper over invalid content evidence.
+         if(!measured){s->decision.reason=SCCHGlobalInvalid;return NO;}
+-        if(sc_dlc_measured.health_invalid){s->decision.reason=SCCHPackInvalid;return NO;}
++        if(sc_dlc_measured.health_invalid||sc_dlc_measured.unsupported){s->decision.reason=SCCHPackInvalid;return NO;}
+         int dir=sc_ch_open_state(NSHomeDirectory().fileSystemRepresentation);
+         if(dir<0){s->decision.reason=SCCHStorageFailure;return NO;}
+         s->previousStatus=sc_ch_read_locked(dir,&s->previous);
+@@ -8004,6 +8014,16 @@
+     if(reason==SCCHMissing){
+         title=@"Zuvor vorhandene Packs fehlen";
+         message=[NSString stringWithFormat:@"%@\n\nDiese Packs waren bei einem früheren geprüften Start lokal vorhanden. Das Spiel wurde noch nicht gestartet. Spielstände können Kleidung oder andere Inhalte verlieren, wenn du ohne diese Packs lädst und speicherst.\n\nStelle die Dateien wieder her und starte die App neu. Wenn du die Packs bewusst entfernt hast, kannst du genau diese Entfernung bestätigen.",sc_content_health_names(NO)];
++    }else if(reason==SCCHPackInvalid&&sc_dlc_measured.unsupported){
++        NSMutableArray<NSString *> *unsupported=[NSMutableArray new];
++        for(size_t i=0;i<sc_dlc_measured.unsupported&&i<8;i++)[unsupported addObject:[NSString stringWithUTF8String:sc_dlc_measured.unsupported_ids[i]]];
++        title=@"Neues Port-Profil erforderlich";
++        message=[NSString stringWithFormat:@"Diese Pack-IDs kennt die enthaltene Spielversion nicht: %@.\n\nDie Ordner wurden erkannt, aber nicht geladen. Für diese Packs brauchst du ein passendes neueres Port-Profil mit einer kompatiblen Spielversion. Das Spiel wurde noch nicht gestartet; die Dateien und Spielstände bleiben erhalten.",[unsupported componentsJoinedByString:@", "]];
++    }else if(reason==SCCHPackInvalid&&sc_dlc_measured.incompatible){
++        NSMutableArray<NSString *> *versions=[NSMutableArray new];
++        for(size_t i=0;i<sc_dlc_measured.incompatible&&i<8;i++)[versions addObject:[NSString stringWithFormat:@"%s benötigt Spielversion %s",sc_dlc_measured.incompatible_ids[i],sc_dlc_measured.incompatible_versions[i]]];
++        title=@"Andere Spielversion erforderlich";
++        message=[NSString stringWithFormat:@"%@.\n\nDieses Port-Profil enthält Spielversion 1.129.39.1230. Verwende ein aktualisiertes, zu diesen Pack-Dateien passendes Port-Profil oder passende Pack-Dateien für die enthaltene Spielversion. Das Spiel wurde noch nicht gestartet; die Dateien und Spielstände bleiben erhalten.",[versions componentsJoinedByString:@"; "]];
+     }else if(reason==SCCHPackInvalid){
+         message=[NSString stringWithFormat:@"Pack-Dateien sind unvollständig oder passen nicht zur geprüften Version: %@.\n\nDas Spiel wurde zum Schutz deiner Spielstände nicht gestartet. Prüfe die vollständigen Pack- und Delta-Dateien und starte die App neu.",sc_content_health_names(YES)];
+     }else if(reason==SCCHGlobalInvalid){
+@@ -8767,7 +8787,7 @@
+     BOOL entryMatches = sc_main_uuid_ok(_dyld_get_image_header(0)) &&
+         sc_safe_read(mainBase + 0x154b968ULL, actualEntry, sizeof actualEntry) == KERN_SUCCESS &&
+         memcmp(actualEntry, offlineEntry, sizeof actualEntry) == 0;
+-    SHIMLOG("Offline v1.31: EA USB adapter removed; launch environment not imported; activationImages=%u localInitPatch=%d", activationImages, entryMatches);
++    SHIMLOG("Offline v1.32: EA USB adapter removed; launch environment not imported; activationImages=%u localInitPatch=%d", activationImages, entryMatches);
+     real__Exit = (void (*)(int))dlsym(RTLD_DEFAULT, "_Exit");
+     real_getpwuid = (struct passwd *(*)(uid_t))dlsym(RTLD_DEFAULT, "getpwuid");
+     real_getpwnam = (struct passwd *(*)(const char *))dlsym(RTLD_DEFAULT, "getpwnam");
+--- Frozen-1.31/PortContentGuide.h
++++ PortContentGuide.h
+@@ -143,6 +143,12 @@
+         @"Falls Dateien fehlen oder nicht zusammenpassen, bleibt der Spielstart angehalten. Prüfe dann das genannte Pack und dessen Delta-Ordner; ein erneuter Start übernimmt erst den fertigen Stand."
+     ]]];
+ 
++    [stack addArrangedSubview:[self card:@"Neue Pack-Ordner werden erkannt" paragraphs:@[
++        @"Du musst neue Packs nicht einzeln in der App eintragen. Unterstützte Pack-IDs werden beim nächsten Start aus den kopierten Ordnern erkannt; Kennung, Dateistruktur und Versionen müssen zusammenpassen.",
++        @"Kennt die enthaltene Spielversion eine Pack-ID noch nicht oder verlangt das Pack eine andere Spielversion, zeigt die App den Grund an. Dafür brauchst du ein aktualisiertes, passendes Port-Profil.",
++        @"Für neue Packs ohne hinterlegtes Dateiinventar werden Struktur und Version geprüft. Kopiere deshalb immer die vollständigen Originalordner; diese Prüfung kann nicht jede ausgelassene Zusatzdatei erkennen."
++    ]]];
++
+     [stack addArrangedSubview:[self card:@"Spielstände und Mods bleiben getrennt" paragraphs:@[
+         @"Deine Spielstände liegen unter Electronic Arts/The Sims 4/saves, deine Mods unter Electronic Arts/The Sims 4/Mods. „Die Sims 4“ ist die deutsche Verknüpfung auf denselben Spielordner.",
+         @"Ersetze diese Ordner beim Import von Data oder Packs nicht. Sichere vorhandene Spielstände, bevor du Inhalte entfernst oder austauschst."
+--- /dev/null
++++ PortPackDiscovery.h
+@@ -0,0 +1,157 @@
++#ifndef PORT_TO_IOS_PACK_DISCOVERY_H
++#define PORT_TO_IOS_PACK_DISCOVERY_H
++
++#import <Foundation/Foundation.h>
++#include <dirent.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <stddef.h>
++#include <stdint.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++/* Include after sc_dlc_validate_tree. This discovers a bounded structural
++ * snapshot of local content. It does not provide an authoritative inventory or
++ * hash bulk DBPF bodies; callers must retain pinned validation where available. */
++static uint32_t sc_port_pack_u32(const unsigned char *p) {
++    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
++}
++
++static uint64_t sc_port_pack_u64(const unsigned char *p) {
++    return (uint64_t)sc_port_pack_u32(p) | (uint64_t)sc_port_pack_u32(p + 4) << 32;
++}
++
++static BOOL sc_port_pack_assets_identifier(const char *version, const char *packID) {
++    if (!version || !sc_dlc_pack_id(packID)) return NO;
++    size_t length = strnlen(version, 128);
++    if (!length || length >= 128) return NO;
++    static const char prefix[] = "1.assets.";
++    size_t count = strlen(packID);
++    if (length < sizeof(prefix) - 1 + 1 + 1 + count + 1 + 1 || memcmp(version, prefix, sizeof(prefix) - 1)) return NO;
++    const char *revision = strrchr(version, '.');
++    if (!revision || !revision[1] || revision - version < (ptrdiff_t)(sizeof(prefix) - 1 + 1 + 1 + count)) return NO;
++    const char *identifier = revision - count, *branch = version + sizeof(prefix) - 1;
++    if (identifier[-1] != '-') return NO;
++    size_t branchLength = (size_t)(identifier - 1 - branch);
++    if (!branchLength || branchLength > 64) return NO;
++    for (size_t i = 0; i < branchLength; ++i) {
++        unsigned char c = (unsigned char)branch[i];
++        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
++              (c >= '0' && c <= '9') || c == '_' || c == '-')) return NO;
++    }
++    for (size_t i = 0; i < count; ++i) {
++        char expected = packID[i];
++        if (expected >= 'A' && expected <= 'Z') expected = (char)(expected - 'A' + 'a');
++        if (identifier[i] != expected) return NO;
++    }
++    for (const char *digit = revision + 1; *digit; ++digit)
++        if (*digit < '0' || *digit > '9') return NO;
++    return YES;
++}
++
++static BOOL sc_port_pack_dbpf(NSData *header, uint64_t fileSize) {
++    static const unsigned char expected[12] = {'D','B','P','F',2,0,0,0,1,0,0,0};
++    if (header.length != 96 || fileSize < 96 || memcmp(header.bytes, expected, sizeof(expected))) return NO;
++    const unsigned char *bytes = header.bytes;
++    uint32_t count = sc_port_pack_u32(bytes + 36), indexSize = sc_port_pack_u32(bytes + 44);
++    uint64_t offset = sc_port_pack_u64(bytes + 64);
++    if (sc_port_pack_u32(bytes + 60) != 3) return NO;
++    if (!count) return indexSize == 0 && offset == 0;
++    return offset >= 96 && offset <= fileSize && indexSize >= 4 &&
++        (uint64_t)indexSize <= fileSize - offset && (uint64_t)count <= ((uint64_t)indexSize - 4) / 20;
++}
++
++static BOOL sc_port_pack_snapshot(int packFD, int directory, NSString *prefix,
++                                  NSMutableArray<NSDictionary *> *files, NSMutableSet<NSString *> *paths,
++                                  size_t *seen, SCDLCVersion *version, BOOL *hasVersion,
++                                  SCDLCMeasurement *measurement) {
++    int copy = dup(directory);
++    if (copy < 0) return NO;
++    DIR *stream = fdopendir(copy);
++    if (!stream) { close(copy); return NO; }
++    rewinddir(stream);
++    BOOL valid = YES;
++    for (;;) {
++        errno = 0;
++        struct dirent *entry = readdir(stream);
++        if (!entry) { if (errno) valid = NO; break; }
++        if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..")) continue;
++        if (++*seen > SC_DLC_FILE_LIMIT * 2) { valid = NO; break; }
++        NSString *name = [NSString stringWithUTF8String:entry->d_name];
++        struct stat before, after, named;
++        if (!name || fstatat(directory, entry->d_name, &before, AT_SYMLINK_NOFOLLOW)) { valid = NO; break; }
++        if (S_ISREG(before.st_mode) && ([name isEqual:@".DS_Store"] || [name hasPrefix:@"._"])) continue;
++        NSString *relative = prefix.length ? [prefix stringByAppendingPathComponent:name] : name;
++        if (!sc_dlc_string(relative) || !sc_dlc_relative(relative.UTF8String)) { valid = NO; break; }
++        if (S_ISDIR(before.st_mode)) {
++            int child = sc_dlc_open_child(directory, entry->d_name, true);
++            BOOL childOK = child >= 0 && fstat(child, &after) == 0 && sc_dlc_same_stat(&before, &after) &&
++                sc_port_pack_snapshot(packFD, child, relative, files, paths, seen, version, hasVersion, measurement) &&
++                fstat(child, &after) == 0 && sc_dlc_same_stat(&before, &after) &&
++                fstatat(directory, entry->d_name, &named, AT_SYMLINK_NOFOLLOW) == 0 && sc_dlc_same_stat(&after, &named);
++            if (child >= 0) close(child);
++            if (!childOK) { valid = NO; break; }
++            continue;
++        }
++        if (!S_ISREG(before.st_mode) || before.st_size <= 0 || files.count >= SC_DLC_FILE_LIMIT ||
++            [paths containsObject:relative.lowercaseString]) { valid = NO; break; }
++        BOOL package = [relative hasSuffix:@".package"] || [relative hasSuffix:@".world"];
++        BOOL metadata = [relative hasSuffix:@".cfg"] || [relative hasSuffix:@".ini"];
++        if ((!package && !metadata) || (package && before.st_size < 96) ||
++            (metadata && before.st_size > SC_DLC_META_LIMIT)) { valid = NO; break; }
++        size_t amount = package ? 96 : (size_t)before.st_size;
++        NSData *bytes = sc_dlc_read_at(packFD, relative.UTF8String, (uint64_t)before.st_size, amount, measurement);
++        if (!bytes || fstatat(directory, entry->d_name, &after, AT_SYMLINK_NOFOLLOW) ||
++            !sc_dlc_same_stat(&before, &after) || (package && !sc_port_pack_dbpf(bytes, (uint64_t)before.st_size))) {
++            valid = NO; break;
++        }
++        if ([relative isEqual:@"Version.ini"]) {
++            if (*hasVersion || !sc_dlc_parse_version(bytes.bytes, bytes.length, version)) { valid = NO; break; }
++            *hasVersion = YES;
++        }
++        NSString *check = package ? @"444250460200000001000000" : sc_dlc_digest(bytes);
++        if (!check) { valid = NO; break; }
++        [paths addObject:relative.lowercaseString];
++        [files addObject:@{@"path":relative, @"bytes":@((uint64_t)before.st_size),
++                          package ? @"header12" : @"sha256":check}];
++    }
++    closedir(stream);
++    return valid;
++}
++
++static NSDictionary *sc_port_discover_tree(int categoryRoot, NSString *packID, BOOL delta,
++                                          SCDLCVersion *version, SCDLCMeasurement *measurement) {
++    if (version) memset(version, 0, sizeof(*version));
++    if (!version || !sc_dlc_string(packID) || !sc_dlc_pack_id(packID.UTF8String)) return nil;
++    int packFD = sc_dlc_open_child(categoryRoot, packID.UTF8String, true);
++    if (packFD < 0) return nil;
++    NSDictionary *result = nil;
++    @try {
++        struct stat before, after, named;
++        if (fstat(packFD, &before)) return nil;
++        NSMutableArray<NSDictionary *> *files = [NSMutableArray new];
++        NSMutableSet<NSString *> *paths = [NSMutableSet new];
++        SCDLCVersion observed = {0}; BOOL hasVersion = NO; size_t seen = 0;
++        if (!sc_port_pack_snapshot(packFD, packFD, @"", files, paths, &seen, &observed, &hasVersion, measurement) ||
++            !hasVersion || fstat(packFD, &after) || !sc_dlc_same_stat(&before, &after) ||
++            fstatat(categoryRoot, packID.UTF8String, &named, AT_SYMLINK_NOFOLLOW) || !sc_dlc_same_stat(&after, &named)) return nil;
++        NSMutableDictionary *metadata = [@{@"packversion":[NSString stringWithUTF8String:observed.pack_version],
++            @"assetsversion":[NSString stringWithUTF8String:observed.assets_version]} mutableCopy];
++        if (delta) metadata[@"baseassetsversion"] = [NSString stringWithUTF8String:observed.base_assets_version];
++        [files sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
++            return [a[@"path"] compare:b[@"path"] options:NSLiteralSearch];
++        }];
++        NSDictionary *tree = @{@"version":metadata, @"files":[files copy]};
++        SCDLCVersion verified = {0};
++        if (!sc_dlc_tree_shape(tree, delta) ||
++            !sc_dlc_validate_tree(categoryRoot, packID, tree, &verified, measurement) ||
++            fstat(packFD, &after) || !sc_dlc_same_stat(&before, &after) ||
++            fstatat(categoryRoot, packID.UTF8String, &named, AT_SYMLINK_NOFOLLOW) || !sc_dlc_same_stat(&after, &named)) return nil;
++        *version = verified;
++        result = tree;
++    } @finally { close(packFD); }
++    return result;
++}
++
++#endif
+--- /dev/null
++++ PortPackCatalog.h
+@@ -0,0 +1,80 @@
++// Local discovery for native-supported IDs without a complete pinned dataset.
++// The native publisher, product map, authentication and health-reference schema
++// are unchanged. An observed inventory is structural evidence, not provenance.
++#ifndef PORT_TO_IOS_PACK_CATALOG_H
++#define PORT_TO_IOS_PACK_CATALOG_H
++
++static uint32_t sc_port_native_pack_enum(const char *identifier) {
++    if(!sc_dlc_pack_id(identifier))return 0;
++    for(size_t i=0;i<149;i++)if(!strcmp(identifier,sc_dlc_native_pack_ids[i]))return (uint32_t)i+1;
++    return 0;
++}
++static BOOL sc_port_pack_candidates(int root,int error,NSMutableSet<NSString *> *candidates) {
++    if(root<0)return error==ENOENT;
++    int copy=dup(root);if(copy<0)return NO;DIR *stream=fdopendir(copy);if(!stream){close(copy);return NO;}
++    rewinddir(stream);BOOL ok=YES;size_t seen=0;
++    for(;;){errno=0;struct dirent *entry=readdir(stream);if(!entry){if(errno)ok=NO;break;}
++        if(!strcmp(entry->d_name,".")||!strcmp(entry->d_name,".."))continue;
++        if(++seen>1024){ok=NO;break;}
++        if(!sc_dlc_pack_id(entry->d_name))continue;
++        NSString *identifier=[NSString stringWithUTF8String:entry->d_name];if(!identifier){ok=NO;break;}
++        [candidates addObject:identifier];if(candidates.count>SC_DLC_PACK_LIMIT){ok=NO;break;}
++    }
++    closedir(stream);return ok;
++}
++static BOOL sc_port_pack_discovery(int roots[4],int errors[4],BOOL hasExternal,
++                                    NSArray<NSDictionary *> *pinned,const char *baseVersion,
++                                    SCDLCMeasurement *result) {
++    NSMutableSet<NSString *> *candidates=[NSMutableSet new],*complete=[NSMutableSet new],*placeholders=[NSMutableSet new];
++    for(NSDictionary *pack in pinned){
++        if(pack[@"full"]!=NSNull.null)[complete addObject:pack[@"id"]];
++        else [placeholders addObject:pack[@"id"]];
++    }
++    for(size_t i=0;i<4;i++)if(!sc_port_pack_candidates(roots[i],errors[i],candidates))return NO;
++    for(NSString *identifier in [[candidates allObjects] sortedArrayUsingSelector:@selector(compare:)]){
++        if([complete containsObject:identifier])continue; // Never downgrade pinned validation.
++        const char *name=identifier.UTF8String;uint32_t number=sc_port_native_pack_enum(name);
++        if(!number){
++            if(result->unsupported>=SC_DLC_PACK_LIMIT)return NO;
++            strlcpy(result->unsupported_ids[result->unsupported++],name,6);continue;
++        }
++        int fp=sc_ch_presence(roots[0],errors[0],name),dp=sc_ch_presence(roots[1],errors[1],name);
++        int externalFull=hasExternal?sc_ch_presence(roots[2],errors[2],name):0;
++        BOOL placeholder=[placeholders containsObject:identifier];
++        // These four pre-existing base-update placeholders were intentionally
++        // absent as DLCs. A complete newly copied pair can now supply the full.
++        if(placeholder&&fp==0&&externalFull==0)continue;
++        size_t selected=hasExternal&&fp==0&&(dp==0||placeholder)?2:0;
++        if(selected){fp=externalFull;dp=sc_ch_presence(roots[3],errors[3],name);}
++        SCDLCVersion f={0},d={0};
++        BOOL matching=sc_port_discover_tree(roots[selected],identifier,NO,&f,result)!=nil&&
++            sc_port_discover_tree(roots[selected+1],identifier,YES,&d,result)!=nil&&
++            !strcmp(f.assets_version,d.base_assets_version)&&
++            sc_port_pack_assets_identifier(f.assets_version,name)&&sc_port_pack_assets_identifier(d.assets_version,name)&&
++            sc_port_pack_assets_identifier(d.base_assets_version,name);
++        BOOL valid=matching&&!strcmp(d.pack_version,baseVersion);
++        if(matching&&!valid){
++            if(result->incompatible>=SC_DLC_PACK_LIMIT)return NO;
++            size_t index=result->incompatible++;
++            strlcpy(result->incompatible_ids[index],name,6);
++            strlcpy(result->incompatible_versions[index],d.pack_version,128);
++        }
++        if(!valid){
++            result->invalid++;
++            if(sc_ch_invalid_import(fp,dp)){
++                if(result->health_invalid>=SC_DLC_PACK_LIMIT)return NO;
++                strlcpy(result->health_invalid_ids[result->health_invalid++],name,6);
++            }
++            continue;
++        }
++        if(result->count>=SC_DLC_PACK_LIMIT)return NO;
++        SCDLCCatalogEntry *entry=&result->entries[result->count++];
++        strlcpy(entry->pack_id,name,sizeof entry->pack_id);entry->pack_enum=number;
++        entry->full_valid=true;entry->delta_valid=true;entry->external_content=selected==2;
++        strlcpy(entry->full_assets_version,f.assets_version,sizeof entry->full_assets_version);
++        strlcpy(entry->delta_assets_version,d.assets_version,sizeof entry->delta_assets_version);
++        result->discovered++;
++    }
++    return YES;
++}
++#endif

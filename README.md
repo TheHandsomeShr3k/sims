@@ -1,0 +1,132 @@
+# sims. · 0.4.0
+
+**sims.** vereint die Mac-Spielmodi und **PortToIos** in einer nativen App für macOS 14 oder neuer auf Apple Silicon. Die gemeinsame Sidebar führt zu Spielmodus, Installation, Projekt, Inhalten, Port-Fixes, Export, Aktualisierungen und Profilen. Einen Ladezeiten-Bereich gibt es nicht mehr.
+
+Die Oberfläche verwendet den boba.-Stil mit Sims-Farben, Baloo-Schrift und einer Wortmarke mit Kristall als i-Punkt. **DE / EN** schaltet die Sprache der Mac-App um. Die integrierte iOS-Laufzeit **1.33** enthält ihre Dateien-App-Anleitung ebenfalls auf Deutsch und Englisch.
+
+Das enthaltene Port-Profil unterstützt die Mac-Spielversion **1.129.39.1230**.
+
+## Mac verwalten und nach iOS exportieren
+
+Beide Bereiche teilen die ausgewählte Mac-Installation und ihren Pack-Pfad. Ihre Prüfergebnisse bleiben getrennt: Ein passendes Port-Profil bestätigt nicht automatisch, dass ein Mac-Moduswechsel möglich ist.
+
+| Bereich | Verhalten |
+|---|---|
+| Mac-Spielmodus | Prüft den Zustand und kann nach einer ausdrücklichen Aktion eine vorbereitete Variante anwenden oder das gesicherte Original wiederherstellen. |
+| PortToIos | Liest die ausgewählte Quelle und baut ein separates iOS-Archiv. Es verändert die Mac-Spielinstallation nicht. |
+| Profile & Pfade | Verwaltet die lokalen Installations-, Pack- und Sicherungspfade. Ein Profilwechsel prüft die gewählte Quelle; er wendet keinen Spielmodus an. |
+| Aktualisierungen | Aktualisiert die gesamte Mac-App mit ihren integrierten Werkzeugen, Laufzeit, Profilen und Fixes. |
+
+Prüfungen und Exporte funktionieren lokal. Die fertige App benötigt kein separat installiertes Python, Homebrew oder Xcode und keinen Zugriff auf den ursprünglichen Entwicklungsordner. Die Prüfung von GitHub-Releases benötigt eine Internetverbindung.
+
+## Mac-Spielmodi
+
+| Modus | Verhalten |
+|---|---|
+| **Offline · lokale Packs** | Verwendet die vorbereitete lokale Variante und ihren geprüften Pack-Bestand im Offline-Modus. |
+| **Online · EA-Original** | Verwendet den gesicherten Originalzustand. Online-Funktionen richten sich weiterhin nach EA und dem eigenen Konto. |
+| **Online · lokale Packs** | Verwendet die lokale Pack-Variante mit der ursprünglichen Online-Initialisierung. Der konkrete Prüfstatus bleibt sichtbar. |
+
+**Vorbereiten** prüft und erstellt eine separate Variante. Erst **Modus anwenden** wechselt die aktive Installation. **Original wiederherstellen** und die bei Bedarf angebotene Wiederherstellung eines unterbrochenen Wechsels sind eigene Aktionen. Die App startet weder das Spiel noch die EA-App.
+
+Unbekannte oder veränderte Dateien können den Mac-Moduswechsel sperren. Ein unbestätigter Zustand wird als solcher angezeigt und nicht als aktiver Modus ausgegeben. Vorbereiten, Anwenden und Wiederherstellen benötigen jeweils passende Prüfergebnisse. Eine erfolgreiche technische Vorbereitung ist kein bestätigter Spieltest.
+
+Für den Wechsel müssen Spiel, EA-App und relevante Hintergrundprozesse geschlossen sein. Der Controller beendet keine Prozesse. Installation und Sicherung müssen die APFS-, Volume- und Schreibrechtsprüfungen bestehen; lokale Modi benötigen den passenden Pack-Ordner neben der Spiel-App. Vorhandene Original-Sicherungen und Wiederherstellungsdaten werden weiterverwendet.
+
+Ein Mac-Vorgang und ein Export, der dieselbe Installation liest, laufen nicht gleichzeitig. Eine laufende Mac-Transaktion wird nicht über den Export-Abbruch beendet; die App wartet vor dem Schließen auf ihren Abschluss.
+
+## Deine Mac-Spieldaten werden in beiden Exportvarianten benötigt
+
+Zum Spielen auf iPhone oder iPad brauchst du die vollständigen, kompatiblen **Data-Dateien deiner Sims-4-Mac-Installation**. Für zusätzliche gewünschte Packs brauchst du außerdem den vollständigen Pack-Ordner und die passenden Delta-Dateien.
+
+Ein kleines Laufzeit-IPA enthält diese Spieldaten nicht. Nur die **Ordnerauswahl beim Export** ist dabei optional. Die Daten müssen anschließend auf das Gerät kopiert werden.
+
+### Über die Dateien-App hinzufügen
+
+Die Mac-App exportiert die integrierte Port-Laufzeit als kleines, unsigniertes IPA/ZIP ohne Spieldaten. Dafür muss beim Export noch kein Mac-Spielordner ausgewählt sein.
+
+Nach dem Signieren und Installieren kopierst du die benötigten Data-Dateien und gewünschten Pack-/Delta-Paare aus der kompatiblen Mac-Installation in die sichtbaren Ordner der iOS-App. Die Anleitung ist in der Mac-App und in der iOS-Laufzeit verfügbar.
+
+### Inhalte ins IPA einbauen
+
+Die Mac-App übernimmt das Grundspiel und die ausgewählten, geprüften Pack-/Delta-Paare direkt in das IPA. Die Laufzeit liest sie aus dem Bundle; sie werden beim ersten Start nicht noch einmal vollständig in den Dokumentenordner kopiert.
+
+Weitere passende Packs lassen sich später über die Dateien-App ergänzen. Bereits eingebaute Packs haben Vorrang vor einer zusätzlich importierten Kopie desselben Packs.
+
+Bei beiden Varianten bleiben Spielstände und Mods im Dokumentenordner der iOS-App. Der Port-Export übernimmt keine Mac-Spielstände, Mods oder Kontodaten. Er überschreibt keine bestehende Zieldatei. Die Mac-Spielmodusfunktionen sind davon getrennt und verändern die Installation ausschließlich nach der entsprechenden ausdrücklichen Aktion.
+
+## Einen iOS-Export erstellen
+
+1. **sims.app** öffnen. Unter **Projekt** die kompatible Mac-Installation wählen oder für den späteren Dateien-Import **Nur Laufzeit exportieren** verwenden.
+2. Für eingebaute Inhalte die Prüfung der lokalen `The Sims 4.app` abwarten. Der benachbarte Ordner `The Sims 4 Packs` wird erkannt; für den Port-Export ist auch ein anderer Pack-Pfad wählbar.
+3. Unter **Inhalte** die gewünschten gültigen Packs auswählen. Das Grundspiel wird bei einem vollständigen Export immer übernommen.
+4. Unter **Export** die gewünschte Variante und einen neuen Zielnamen mit `.zip` oder `.ipa` wählen. Beide enthalten dieselbe IPA-Struktur unter `Payload`; ZIP ist voreingestellt.
+5. Das Ergebnis mit dem eigenen Signierungsverfahren signieren und auf dem Gerät installieren.
+6. Beim kleinen Laufzeit-IPA die vollständigen Data-Dateien und gewünschten Pack-/Delta-Paare über die Dateien-App hinzufügen. Alle Kopiervorgänge abschließen und das Spiel anschließend vollständig neu starten.
+
+Ein vorhandener gültiger iOS-Gerätebuild kann unter **Projekt** direkt als `.app` ausgewählt und unsigniert exportiert werden. Dabei bleibt sein vorhandener Laufzeitstand erhalten.
+
+## Neue DLCs automatisch erkennen
+
+Zusätzliche lokale Pack-Ordner werden am Mac und beim Start der iOS-App automatisch erkannt. Es muss dafür keine vollständige Dateiliste jedes zusätzlichen Packs von Hand eingebaut werden. Die enthaltene Spielversion muss die Pack-ID kennen; vollständiges Pack und Delta müssen zueinander und zur Grundspielversion passen.
+
+Die **113 bereits vollständig erfassten Packs** des mitgelieferten Bestands behalten ihre exakten Inventar- und Metadatenprüfungen. Für weitere unterstützte Pack-IDs prüft die App Ordnerstruktur, Pflichtdateien, Versionsangaben und DBPF-Dateistruktur. Die Auswahl wird beim Export erneut gegen den zuvor geprüften Zustand abgeglichen. Fehler in einem bereits bekannten Pack werden nicht durch eine schwächere Prüfung übergangen.
+
+Ungültige oder unvollständige Pack-Ordner bleiben mit ihrem Prüfgrund sichtbar und sind nicht auswählbar. Automatisch erkannte Packs werden als solche gekennzeichnet.
+
+Die automatische Erkennung ersetzt kein Update der Spiel-Engine: Eine neuere erforderliche Grundspielversion oder eine unbekannte native Pack-ID benötigt ein aktualisiertes Port-Profil. Eine Strukturprüfung bestätigt außerdem keinen erfolgreichen Spieltest auf einem Gerät. Sammlungs- und Shopanzeigen zusätzlicher Packs hängen von den Produktmetadaten der enthaltenen Spielversion ab.
+
+## Ordner in der Dateien-App
+
+Die Pfade beginnen unter **Auf meinem iPhone/iPad → The Sims 4** beziehungsweise **On My iPhone/iPad → The Sims 4**. Die Ordnernamen müssen einschließlich ihrer Leerzeichen stimmen.
+
+| Inhalt | Quelle am Mac | Ziel in der iOS-App |
+|---|---|---|
+| Grundspiel | `The Sims 4.app/Contents/Data` | `Data` |
+| Vollständiges Pack, etwa EP01 | `The Sims 4 Packs/EP01` | `The Sims 4 Packs/EP01` |
+| Passendes Pack-Update | `The Sims 4.app/Contents/Delta/EP01` | `Delta/EP01` |
+| Eigene Mods | Eigener Mods-Ordner | `Electronic Arts/The Sims 4/Mods` |
+| Eigene Spielstände | Eigener saves-Ordner | `Electronic Arts/The Sims 4/saves` |
+
+Am Mac öffnet **Rechtsklick auf die Spiel-App → Paketinhalt zeigen** den Ordner `Contents`. Immer den vollständigen Inhalt übernehmen, nicht nochmals einen gleichnamigen Ordner darin anlegen. Pack und Delta müssen zusammenpassen. Nach einer Änderung die iOS-App vollständig schließen und erneut starten. Der deutsche Alias `Electronic Arts/Die Sims 4` verweist auf denselben Spielstandordner.
+
+## Aktualisierungen der gesamten App
+
+Der Updater verwendet stabile Releases aus einem **öffentlichen GitHub-Repository**. Eine Update-Quelle ist zunächst **nicht konfiguriert**. Solange keine Quelle verbunden ist, fragt die App nichts ab und ersetzt nichts. Es werden keine Anmeldung, E-Mail-Adresse oder API-Schlüssel benötigt.
+
+Nach dem Verbinden einer Quelle lassen sich automatische Prüfungen, automatisches Herunterladen und die Installation beim Beenden getrennt einstellen. Diese drei Optionen sind standardmäßig eingeschaltet; die Prüfung erfolgt beim Start beziehungsweise frühestens nach 24 Stunden. Eine Prüfung lässt sich auch ausdrücklich anstoßen.
+
+Updates ersetzen die **gesamte sims.-App** einschließlich ihrer gebündelten Komponenten. Sie installieren keine einzelnen DLCs und ändern weder die Mac-Spielinstallation noch Spielstände. Die Installation wartet, bis laufende Exporte und Mac-Vorgänge beendet sind. Die bisherige App-Version bleibt als Sicherung erhalten.
+
+Konfiguration, Release-Format und die Grenzen der Integritätsprüfung stehen in [README_UPDATES.md](README_UPDATES.md).
+
+## Laufzeit und Integrität
+
+Die Laufzeit **1.33** führt die Basis aus **1.30**, die Datenquellen und Importanleitung aus **1.31** sowie die automatische Pack-Erkennung aus **1.32** weiter. Sie ergänzt die deutsche und englische Geräteanleitung. Die vorhandenen Anpassungen für lokalen Betrieb, Eingabe, Scrollen, Audio und die Loader-Korrektur aus **1.28.1** bleiben enthalten. Spiel-Bundle-ID und Speicherpfade bleiben erhalten.
+
+Die Port-Prüfung umfasst den unterstützten Programm-Fingerprint, `Default.ini`, das Laufzeitarchiv, die Grundspiel-Dateiliste und die ursprüngliche Pack-Dateiliste. Pack-Dateigrößen, DBPF-Köpfe und die vollständigen Hashes kleiner Metadateien müssen passen. Große DBPF-Dateien werden anhand von Inventar, Dateigröße und Struktur geprüft; ihr gesamter Inhalt wird dabei nicht gehasht. Das ursprüngliche Pack-Manifest bleibt unverändert.
+
+Große Inhalte werden nach Möglichkeit per APFS-Dateiklon übernommen. Andernfalls wird der zusätzliche Kopierbedarf berücksichtigt. Das Archiv wird vor seiner Ausgabe geprüft; Abbruch und Fehler entfernen die temporären Dateien. Die 113 vollständig erfassten Packs samt Updates umfassen etwa **62,92 GB**, das Grundspiel weitere **20,86 GB**. Die tatsächliche Archivgröße hängt von der Kompression ab.
+
+## Quellcode bauen
+
+```sh
+swift test --disable-sandbox
+zsh scripts/build-app.sh
+```
+
+Das Ergebnis liegt unter **`dist/sims.app`**. Der Neubau benötigt Xcode mit dem passenden macOS-SDK. Das Ergebnis ist lokal **ad-hoc signiert und nicht notarisiert**.
+
+`ProfileAssets/Sims4` enthält das vorbereitete Port-Profil. `ResourceAssets/MacModes` liefert den eigenständigen Mac-Controller und dessen Ressourcen; `ResourceAssets/Brand` enthält Schrift, Wortmarke und Schriftlizenz. Persönliche Installationsprofile, Spielstände und Sicherungen gehören nicht zu diesen Bundle-Ressourcen.
+
+Die Kompatibilitätsbibliothek lässt sich separat mit `python3 RuntimeSource/build-runtime.py` erstellen. `scripts/prepare-sims-profile.py --help` beschreibt den anschließenden Profilbau aus der eingefrorenen Basis, der neu gebauten Bibliothek und der passenden lokalen Mac-Installation. Diese Werkzeuge lesen ihre Eingaben und schreiben ihre eigenen Ausgaben.
+
+## Prüfstand
+
+Die Laufzeitprüfungen mit **115 Testfällen und 3.684 Assertions** sowie Address-/Undefined-Behavior-Sanitizern sind bestanden.
+
+Der kleine Laufzeitexport mit **1.33** wurde ohne ausgewählten Spielordner erfolgreich erstellt: **49.861.480 Bytes**, ohne eingebaute Spieldaten. Die vorhandene Inhaltsprüfung bestätigt 113 vollständige Packs samt Updates und insgesamt 5.937 Inhaltsdateien. Die Inhaltsübernahme mit synthetischen Testdateien wurde im aktuellen Gesamtlauf bytegenau geprüft. Ein vollständiger Export der rund 84 GB Spieldaten wurde dabei nicht durchgeführt.
+
+Der vollständige Swift-Prüflauf für die gemeinsame App **0.4.0** ist mit **46 Tests in 4 Testsuiten** bestanden. Dazu gehören die Update-Installation mit einer tatsächlich signierten Test-App sowie Sicherung und Rücksetzung bei Fehlern. Die sichtbare Mac-Bedienprüfung bestätigt die gemeinsame Sidebar, den unmittelbaren DE/EN-Wechsel, den unkonfigurierten Update-Bereich, Profile ohne Kontoangaben und die englische Importanleitung. Es wurden keine Mac-Modusänderungen ausgeführt. Der bestehende Mac-Moduscontroller erkennt die aktuell veränderte Hauptdatei der Installation nicht und sperrt den Moduswechsel; die gesonderte Port-Inhaltsprüfung erkennt das Profil und die 113 Packs erfolgreich.
+
+Automatisierte Paket- und Dateiprüfungen ersetzen keinen Starttest auf einem iPhone oder iPad. Für die Laufzeit **1.33** sind die tatsächliche Signierung, Installation und das Verhalten auf einem iOS-Gerät weiterhin zu prüfen.

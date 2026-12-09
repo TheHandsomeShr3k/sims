@@ -1,0 +1,32 @@
+{
+  "architecture": "arm64",
+  "asset": "sims-0.4.0-macOS.zip",
+  "build": 4,
+  "bundleIdentifier": "dev.porttoios.mac",
+  "components": {
+    "app": "0.4.0",
+    "fixes": "1.33",
+    "profiles": "sha256:0d38c07fd6253bd2823c1363182c78725a50eed3a1b499fa240cec50ad68a08e",
+    "runtime": "1.33",
+    "tools": "sha256:cfbcf849bf6398257f03db2c3558c0a0972e478eff11f8075f1be8d1d4f126ad"
+  },
+  "minimumMacOS": "14.0",
+  "requiredFiles": [
+    "Contents/Info.plist",
+    "Contents/MacOS/SimsUpdateInstaller",
+    "Contents/MacOS/sims",
+    "Contents/Resources/Brand/BobaBaloo2-OFL.txt",
+    "Contents/Resources/Brand/BobaBaloo2.ttf",
+    "Contents/Resources/Brand/sims-crystal@3x.png",
+    "Contents/Resources/Brand/sims-wordmark-dark@3x.png",
+    "Contents/Resources/Brand/sims-wordmark-light@3x.png",
+    "Contents/Resources/MacModes/controller/sims4_modes",
+    "Contents/Resources/MacModes/profiles/1.129.39.1230-arm64.json",
+    "Contents/Resources/Sims4/SimsPackManifest.json",
+    "Contents/Resources/Sims4/profile.json",
+    "Contents/Resources/Sims4/runtime.zip"
+  ],
+  "schema": 1,
+  "sha256": "5b0090d14cb46d160232bd08ca61737c49c81badd41163b450d1b2610454303e",
+  "version": "0.4.0"
+}

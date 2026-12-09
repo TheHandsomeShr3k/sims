@@ -1,0 +1,21 @@
+{
+  "runtime_version": "1.33",
+  "game_version": "1.129.39.1230",
+  "original_files_preserved": 112,
+  "original_files": 114,
+  "changed_files": [
+    "Info.plist",
+    "Frameworks/SimsCompat.dylib"
+  ],
+  "added_files": [
+    "GameData/PortToIosDataManifest.json"
+  ],
+  "shim_sha256": "b0e3b548604a0dbd08f17d131ae461873468daa58c768b5966066e226016d364",
+  "runtime_archive_sha256": "796f4adf9740dd58afd63ca228dce3e59f253c7fe082d81f00baaf8256e822f1",
+  "base_data_files": 74,
+  "base_data_bytes": 20863624552,
+  "native_pack_ids": 149,
+  "dynamic_pack_discovery": true,
+  "game_data_embedded_in_template": false,
+  "device_test": false
+}

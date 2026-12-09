@@ -1,0 +1,1170 @@
+--- SimsCompat-1.30.m
++++ SimsCompat.m
+@@ -13,6 +13,7 @@
+ //   -framework AudioToolbox -framework AVFoundation -Wl,-reexport_framework,CoreServices -o SimsCompat.dylib SimsCompat.m
+ 
+ #import <UIKit/UIKit.h>
++#include "PortContentGuide.h"
+ #import <QuartzCore/QuartzCore.h>
+ #import <CoreGraphics/CoreGraphics.h>
+ #import <AudioToolbox/AudioToolbox.h>
+@@ -5051,6 +5052,12 @@
+ // contained alias to the existing player directory; never copy, merge or replace.
+ static BOOL g_german_userdata_ready;
+ static BOOL g_seed_contents_ready;
++static BOOL g_port_base_ready;
++static NSString *g_port_base_reason;
++static BOOL sc_port_guide_embedded(void) {
++    id flag=NSBundle.mainBundle.infoDictionary[@"PortToIosBundledContent"];
++    return [flag isKindOfClass:NSNumber.class]&&CFGetTypeID((__bridge CFTypeRef)flag)==CFBooleanGetTypeID()&&[flag boolValue];
++}
+ #include <dirent.h>
+ // This is initialization bookkeeping, never a game save or localized player folder.
+ static const char sc_namespace_pending_name[]=".Sims4NamespaceInit.v1";
+@@ -5236,6 +5243,22 @@
+ @property(nonatomic, strong) UIWindow *window;
+ @end
+ @implementation _SimsHostAppDelegate
++- (void)showContentGuide {
++    PortContentGuidePresent(self.window.rootViewController,sc_port_guide_embedded());
++}
++- (void)addContentGuideButton:(UIViewController *)presenter {
++    UIButton *help=[UIButton buttonWithType:UIButtonTypeSystem];
++    [help setTitle:@"Dateien & Inhalte – Anleitung" forState:UIControlStateNormal];
++    help.titleLabel.font=[UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
++    help.titleLabel.adjustsFontForContentSizeCategory=YES;help.titleLabel.numberOfLines=0;
++    help.titleLabel.textAlignment=NSTextAlignmentCenter;help.translatesAutoresizingMaskIntoConstraints=NO;
++    [help addTarget:self action:@selector(showContentGuide) forControlEvents:UIControlEventTouchUpInside];
++    [presenter.view addSubview:help];UILayoutGuide *safe=presenter.view.safeAreaLayoutGuide;
++    [NSLayoutConstraint activateConstraints:@[[help.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:24],
++        [help.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-24],
++        [help.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-16],
++        [help.heightAnchor constraintGreaterThanOrEqualToConstant:48]]];
++}
+ - (void)applicationDidBecomeActive:(UIApplication *)application {
+     if (!g_seed_contents_ready || !g_german_userdata_ready || !g_content_health_ready) return;
+     sc_lifecycle_set_active(YES);
+@@ -5252,7 +5275,7 @@
+     vc.view.backgroundColor = UIColor.blackColor;
+     self.window.rootViewController = vc;
+     [self.window makeKeyAndVisible];
+-    if (!g_seed_contents_ready || !g_german_userdata_ready) {
++    if (!g_seed_contents_ready || !g_german_userdata_ready || !g_port_base_ready) {
+         // Keep the reason visible after the existing alert is dismissed.
+         // This view has no connection to content-reference or bootstrap state.
+         vc.view.backgroundColor=UIColor.systemBackgroundColor;
+@@ -5260,7 +5283,8 @@
+         status.textAlignment=NSTextAlignmentCenter;status.backgroundColor=UIColor.clearColor;
+         status.font=[UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+         status.adjustsFontForContentSizeCategory=YES;status.textColor=UIColor.labelColor;
+-        NSString *setupReason=g_seed_contents_ready?@"Der Spielordner konnte nicht sicher zugeordnet werden.":@"Die benötigten Spieldatei-Pfade konnten nicht sicher vorbereitet werden.";
++        NSString *setupReason=!g_port_base_ready?(g_port_base_reason?:@"Die Basisdaten fehlen oder sind unvollständig."):
++            (g_seed_contents_ready?@"Der Spielordner konnte nicht sicher zugeordnet werden.":@"Die benötigten Spieldatei-Pfade konnten nicht sicher vorbereitet werden.");
+         status.text=[NSString stringWithFormat:@"Spielstart angehalten\n\n%@ Das Spiel wurde noch nicht gestartet.\n\nPrüfe die Einrichtung, schließe die App und starte sie neu.",setupReason];
+         status.translatesAutoresizingMaskIntoConstraints=NO;[vc.view addSubview:status];
+         UILayoutGuide *safe=vc.view.safeAreaLayoutGuide;
+@@ -5268,16 +5292,11 @@
+             [status.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:24],
+             [status.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-24],
+             [status.topAnchor constraintEqualToAnchor:safe.topAnchor constant:16],
+-            [status.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-16]
++            [status.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-88]
+         ]];
+-        // Return to UIKit without invoking any game delegate or notification.
+-        dispatch_async(dispatch_get_main_queue(), ^{
+-            UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Spielstart angehalten"
+-                message:[setupReason stringByAppendingString:@" Bitte schließe das Spiel und prüfe die Einrichtung."]
+-                preferredStyle:UIAlertControllerStyleAlert];
+-            [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
+-            [vc presentViewController:alert animated:NO completion:nil];
+-        });
++        [self addContentGuideButton:vc];
++        // Missing data remains a usable UIKit setup screen; no game delegate runs.
++        dispatch_async(dispatch_get_main_queue(), ^{ [self showContentGuide]; });
+         return YES;
+     }
+ 
+@@ -5285,6 +5304,7 @@
+     // classes/game delegate creation; consent never resumes this launch.
+     g_content_health_ready=sc_content_health_prepare();
+     if(!g_content_health_ready){
++        [self addContentGuideButton:vc];
+         dispatch_async(dispatch_get_main_queue(), ^{ sc_content_health_present(vc); });
+         return YES;
+     }
+@@ -6398,6 +6418,7 @@
+     char pack_id[6];
+     uint32_t pack_enum;
+     bool full_valid, delta_valid;
++    bool external_content; // Complete pair from Documents; never mix halves across roots.
+     char full_assets_version[128];
+     char delta_assets_version[128];
+ } SCDLCCatalogEntry;
+@@ -6553,8 +6574,11 @@
+ #endif
+ 
+ 
++#include "PortContentRoot.h"
++
+ typedef struct {SCDLCCatalogEntry entries[SC_DLC_PACK_LIMIT];size_t health_invalid;char health_invalid_ids[SC_DLC_PACK_LIMIT][6];size_t count,invalid,delta_only;uint64_t bytes_read,files_checked;bool roots_absent;} SCDLCMeasurement;
+-static char sc_dlc_source_root[PATH_MAX],sc_dlc_full_root[PATH_MAX],sc_dlc_documents[PATH_MAX],sc_dlc_bundle[PATH_MAX];
++static char sc_dlc_source_root[PATH_MAX],sc_dlc_full_root[PATH_MAX],sc_dlc_content_root[PATH_MAX],sc_dlc_bundle[PATH_MAX],sc_dlc_external_root[PATH_MAX];
++static bool sc_dlc_bundled_content;
+ static _Atomic(bool) sc_dlc_paths_ready;
+ static _Atomic(unsigned) sc_dlc_catalog_state; // 0 unmeasured,1 measuring,2 immutable ready,3 failed closed.
+ static SCDLCMeasurement sc_dlc_measured;
+@@ -6838,7 +6862,7 @@
+ }
+ #endif
+ 
+-static bool sc_dlc_measure(NSData *manifest,const char *expectedHash,int documents,int bundle,SCDLCMeasurement *result) {
++static bool sc_dlc_measure(NSData *manifest,const char *expectedHash,int documents,int external,int bundle,SCDLCMeasurement *result) {
+     memset(result,0,sizeof(*result));
+     if(!manifest || !manifest.length || manifest.length>4*1024*1024 || !expectedHash || strcmp(sc_dlc_digest(manifest).UTF8String,expectedHash))return false;
+     id object=[NSJSONSerialization JSONObjectWithData:manifest options:0 error:NULL];
+@@ -6859,42 +6883,60 @@
+     BOOL baseOK=baseFD>=0 && fstat(baseFD,&baseStat)==0 && baseStat.st_size>0 && baseStat.st_size<=SC_DLC_META_LIMIT;if(baseFD>=0)close(baseFD);if(!baseOK)return false;
+     NSData *base=sc_dlc_read_at(bundle,"GameData/Resources/Default.ini",(uint64_t)baseStat.st_size,(size_t)baseStat.st_size,result);SCDLCVersion baseVersion;
+     if(!base || ![sc_dlc_digest(base) isEqual:m[@"base_default_ini_sha256"]] || !sc_dlc_parse_version(base.bytes,base.length,&baseVersion) || strcmp(baseVersion.game_version,[m[@"base_game_version"] UTF8String]))return false;
+-    int full=sc_dlc_open_child(documents,"The Sims 4 Packs",true),fullError=errno;
+-    int delta=sc_dlc_open_child(documents,"Delta",true),deltaError=errno;
+-    struct stat fullBefore,deltaBefore;BOOL rootsStable=(full<0||fstat(full,&fullBefore)==0)&&(delta<0||fstat(delta,&deltaBefore)==0);
+-    if(full<0 && fullError==ENOENT && delta<0 && deltaError==ENOENT){result->roots_absent=true;return true;}
++    int roots[4]={-1,-1,-1,-1},errors[4]={ENOENT,ENOENT,ENOENT,ENOENT};
++    struct stat before[4];BOOL rootsStable=YES;
++    for(size_t i=0;i<4;i++){
++        int parent=i<2?documents:external;if(parent<0)continue;
++        roots[i]=sc_dlc_open_child(parent,i%2?"Delta":"The Sims 4 Packs",true);errors[i]=errno;
++        if(roots[i]>=0&&fstat(roots[i],&before[i]))rootsStable=NO;
++    }
++    BOOL absent=YES;for(size_t i=0;i<4;i++)if(roots[i]>=0||errors[i]!=ENOENT)absent=NO;
++    result->roots_absent=absent;
+     for(NSDictionary *pack in packs){
+         if(pack[@"full"]==NSNull.null){result->delta_only++;continue;}
+-        SCDLCVersion f={0},d={0};BOOL valid=sc_dlc_validate_tree(full,pack[@"id"],pack[@"full"],&f,result);
++        const char *identifier=[pack[@"id"] UTF8String];
++        int fp=sc_ch_presence(roots[0],errors[0],identifier),dp=sc_ch_presence(roots[1],errors[1],identifier);
++        // Bundle priority is per complete pair. A partial, invalid, or unreadable
++        // bundled pair blocks fallback; external halves can never complete it.
++        size_t selected=external>=0&&fp==0&&dp==0?2:0;
++        if(selected){fp=sc_ch_presence(roots[2],errors[2],identifier);dp=sc_ch_presence(roots[3],errors[3],identifier);}
++        SCDLCVersion f={0},d={0};BOOL valid=sc_dlc_validate_tree(roots[selected],pack[@"id"],pack[@"full"],&f,result);
+         BOOL hasDelta=pack[@"delta"]!=NSNull.null;
+-        if(valid && hasDelta)valid=sc_dlc_validate_tree(delta,pack[@"id"],pack[@"delta"],&d,result) && !strcmp(f.assets_version,d.base_assets_version) && !strcmp(d.pack_version,baseVersion.game_version);
++        if(valid&&hasDelta)valid=sc_dlc_validate_tree(roots[selected+1],pack[@"id"],pack[@"delta"],&d,result)&&
++            !strcmp(f.assets_version,d.base_assets_version)&&!strcmp(d.pack_version,baseVersion.game_version);
+         if(!valid){
+             result->invalid++;
+-            int fp=sc_ch_presence(full,fullError,[pack[@"id"] UTF8String]);
+-            int dp=sc_ch_presence(delta,deltaError,[pack[@"id"] UTF8String]);
+-            // Neither tree exists: deliberate/first-use absence, not malformed
+-            // content. Any present/unreadable tree that failed validation is unsafe.
+-            if(sc_ch_invalid_import(fp,dp)){
+-                strlcpy(result->health_invalid_ids[result->health_invalid++],[pack[@"id"] UTF8String],6);
+-            }
++            if(sc_ch_invalid_import(fp,dp))strlcpy(result->health_invalid_ids[result->health_invalid++],identifier,6);
+             continue;
+         }
+-        SCDLCCatalogEntry *entry=&result->entries[result->count++];strlcpy(entry->pack_id,[pack[@"id"] UTF8String],sizeof(entry->pack_id));entry->pack_enum=[pack[@"enum"] unsignedIntValue];
+-        entry->full_valid=true;entry->delta_valid=hasDelta;strlcpy(entry->full_assets_version,f.assets_version,sizeof(entry->full_assets_version));strlcpy(entry->delta_assets_version,d.assets_version,sizeof(entry->delta_assets_version));
+-    }
+-    struct stat current;
+-    rootsStable=rootsStable&&(full<0||(fstatat(documents,"The Sims 4 Packs",&current,AT_SYMLINK_NOFOLLOW)==0&&sc_dlc_same_stat(&fullBefore,&current)))&&(delta<0||(fstatat(documents,"Delta",&current,AT_SYMLINK_NOFOLLOW)==0&&sc_dlc_same_stat(&deltaBefore,&current)));
+-    if(full>=0)close(full);if(delta>=0)close(delta);return rootsStable;
++        SCDLCCatalogEntry *entry=&result->entries[result->count++];strlcpy(entry->pack_id,identifier,sizeof entry->pack_id);
++        entry->pack_enum=[pack[@"enum"] unsignedIntValue];entry->full_valid=true;entry->delta_valid=hasDelta;
++        entry->external_content=selected==2;
++        strlcpy(entry->full_assets_version,f.assets_version,sizeof entry->full_assets_version);
++        strlcpy(entry->delta_assets_version,d.assets_version,sizeof entry->delta_assets_version);
++    }
++    for(size_t i=0;i<4;i++)if(roots[i]>=0){
++        struct stat current;int parent=i<2?documents:external;
++        rootsStable=rootsStable&&fstatat(parent,i%2?"Delta":"The Sims 4 Packs",&current,AT_SYMLINK_NOFOLLOW)==0&&sc_dlc_same_stat(&before[i],&current);
++        close(roots[i]);
++    }
++    return rootsStable;
+ }
+ static void sc_dlc_setup_paths(void) {
+-    CFURLRef url=CFBundleCopyBundleURL(CFBundleGetMainBundle());if(!url)return;
+-    CFStringRef path=CFURLCopyFileSystemPath(url,kCFURLPOSIXPathStyle);CFRelease(url);if(!path)return;
+-    NSString *bundle=CFBridgingRelease(path);NSString *documents=[NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
+-    const char *b=bundle.fileSystemRepresentation,*d=documents.fileSystemRepresentation;
+-    if(!b||!d||!sc_dlc_native_prefix(b,sc_dlc_source_root,sizeof(sc_dlc_source_root))||strlen(b)>=sizeof(sc_dlc_bundle)||strlen(d)>=sizeof(sc_dlc_documents))return;
+-    strlcpy(sc_dlc_bundle,b,sizeof(sc_dlc_bundle));strlcpy(sc_dlc_documents,d,sizeof(sc_dlc_documents));
+-    int n=snprintf(sc_dlc_full_root,sizeof(sc_dlc_full_root),"%s/The Sims 4 Packs",d);if(n<=0||(size_t)n>=sizeof(sc_dlc_full_root))return;
+-    atomic_store_explicit(&sc_dlc_paths_ready,true,memory_order_release);
++    if(atomic_load_explicit(&sc_dlc_paths_ready,memory_order_acquire))return;
++    SCPortContentRoot content;
++    if(!sc_port_process_content_root(&content))return;
++    @try {
++        NSString *bundle=NSBundle.mainBundle.bundlePath;
++        const char *b=bundle.fileSystemRepresentation,*d=content.path;
++        if(!b||!d||!sc_dlc_native_prefix(b,sc_dlc_source_root,sizeof(sc_dlc_source_root))||strlen(b)>=sizeof(sc_dlc_bundle)||strlen(d)>=sizeof(sc_dlc_content_root))return;
++        strlcpy(sc_dlc_bundle,b,sizeof(sc_dlc_bundle));strlcpy(sc_dlc_content_root,d,sizeof(sc_dlc_content_root));
++        NSString *external=[NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
++        if(!external.fileSystemRepresentation||strlcpy(sc_dlc_external_root,external.fileSystemRepresentation,sizeof sc_dlc_external_root)>=sizeof sc_dlc_external_root)return;
++        sc_dlc_bundled_content=content.bundled;
++        int n=snprintf(sc_dlc_full_root,sizeof(sc_dlc_full_root),"%s/The Sims 4 Packs",d);if(n<=0||(size_t)n>=sizeof(sc_dlc_full_root))return;
++        atomic_store_explicit(&sc_dlc_paths_ready,true,memory_order_release);
++    } @finally {close(content.descriptor);}
+ }
+ static bool sc_dlc_catalog_prepare(void) {
+     unsigned state=atomic_load_explicit(&sc_dlc_catalog_state,memory_order_acquire);if(state==2)return true;if(state)return false;
+@@ -6902,14 +6944,20 @@
+     unsigned expected=0;if(!atomic_compare_exchange_strong(&sc_dlc_catalog_state,&expected,1))return expected==2;
+     BOOL valid=NO;
+     @autoreleasepool {
+-        int bundle=open(sc_dlc_bundle,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC),docs=open(sc_dlc_documents,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
++        SCPortContentRoot content;
++        BOOL contentReady=sc_port_process_content_root(&content);
++        int bundle=open(sc_dlc_bundle,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
++        int docs=contentReady?content.descriptor:-1;
++        int external=sc_dlc_bundled_content?open(sc_dlc_external_root,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC):-1;
++        if(sc_dlc_bundled_content&&external<0&&docs>=0){close(docs);docs=-1;}
++        if(contentReady&&strcmp(content.path,sc_dlc_content_root)){close(docs);docs=-1;}
+         int manifestFD=sc_dlc_open_child(bundle,"GameData/SimsPackManifest.json",false);struct stat st;
+         if(bundle>=0&&docs>=0&&manifestFD>=0&&fstat(manifestFD,&st)==0&&st.st_size>0&&st.st_size<=4*1024*1024){
+             size_t n=(size_t)st.st_size;NSMutableData *data=[NSMutableData dataWithLength:n];size_t got=0;
+             while(got<n){ssize_t k=pread(manifestFD,(char *)data.mutableBytes+got,n-got,(off_t)got);if(k<0&&errno==EINTR)continue;if(k<=0)break;got+=(size_t)k;}
+-            if(got==n)valid=sc_dlc_measure(data,SC_DLC_EXPECTED_MANIFEST_SHA256,docs,bundle,&sc_dlc_measured);
++            if(got==n)valid=sc_dlc_measure(data,SC_DLC_EXPECTED_MANIFEST_SHA256,docs,external,bundle,&sc_dlc_measured);
+         }
+-        if(manifestFD>=0)close(manifestFD);if(bundle>=0)close(bundle);if(docs>=0)close(docs);
++        if(manifestFD>=0)close(manifestFD);if(bundle>=0)close(bundle);if(docs>=0)close(docs);if(external>=0)close(external);
+     }
+     if(!valid)memset(&sc_dlc_measured,0,sizeof(sc_dlc_measured));
+     atomic_store_explicit(&sc_dlc_catalog_state,valid?2:3,memory_order_release);
+@@ -8611,7 +8659,23 @@
+  done:;
+     int error=errno;if(output>=0)close(output);if(owned)unlinkat(macos,name,0);if(input>=0)close(input);errno=error;return ok;
+ }
+-// Required wiring only: no full asset inventory or payload completeness claim.
++#include "PortContentNamespace.h"
++#include "PortDataValidation.h"
++static BOOL sc_port_base_prepare(void) {
++    SCPortContentRoot content={.descriptor=-1};int bundle=-1,data=-1;BOOL ok=NO;
++    @try {
++        if(!sc_port_process_content_root(&content)){
++            g_port_base_reason=@"Die Basisdaten fehlen oder der Inhaltsordner ist nicht sicher lesbar.";return NO;
++        }
++        bundle=open(NSBundle.mainBundle.bundlePath.fileSystemRepresentation,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
++        data=openat(content.descriptor,"Data",O_RDONLY|O_DIRECTORY|O_CLOEXEC|(content.bundled?O_NOFOLLOW:0));
++        NSString *reason=nil;ok=sc_port_data_validate(bundle,data,&reason);g_port_base_reason=reason;
++        if(ok)ok=sc_seed_entry_is(content.descriptor,"Data",data,!content.bundled)&&sc_port_same_directory(content.descriptor,AT_FDCWD,content.path);
++    } @finally {if(data>=0)close(data);if(bundle>=0)close(bundle);if(content.descriptor>=0)close(content.descriptor);}
++    return ok;
++}
++
++// Required namespace wiring; base asset inventory is checked separately.
+ // Delta is optional when absent; an existing Delta target must be a directory.
+ static BOOL sc_seed_contents(char *out,size_t outsz) {
+     @autoreleasepool {
+@@ -8622,16 +8686,41 @@
+         if(!executablePath||!contentsPath||!homePath||!out||!outsz||strlcpy(out,executablePath,outsz)>=outsz||
+             strlcpy(g_docs_contents,contentsPath,sizeof g_docs_contents)>=sizeof g_docs_contents)return NO;
+         int root=-1,documents=-1,C=-1,M=-1,D=-1,E=-1;BOOL ready=NO;struct stat delta;const char *stage="home";
++        SCPortContentRoot content={.descriptor=-1};
+         @try {
+             root=open(homePath,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);if(root<0)return NO;
+             stage="documents";documents=sc_seed_open_directory(root,"Documents",NO);if(documents<0)return NO;
++            stage="import-folders";
++            for(NSString *name in @[@"Data",@"Delta",@"The Sims 4 Packs"]){
++                int visible=sc_seed_open_directory(documents,name.UTF8String,YES);if(visible<0)return NO;close(visible);
++            }
++            stage="content-root";if(!sc_port_process_content_root(&content))return NO;
++            NSString *contentPath=[NSString stringWithUTF8String:content.path];
++            data=[contentPath stringByAppendingPathComponent:@"Data"];
++            NSString *deltaPath=[contentPath stringByAppendingPathComponent:@"Delta"];
++            if(content.bundled){
++                stage="content-catalog";sc_dlc_setup_paths();if(!sc_dlc_catalog_prepare())return NO;
++                NSMutableArray *sources=[NSMutableArray new];
++                for(size_t i=0;i<sc_dlc_measured.count;i++){
++                    const SCDLCCatalogEntry *entry=&sc_dlc_measured.entries[i];
++                    [sources addObject:@{@"id":[NSString stringWithUTF8String:entry->pack_id],
++                        @"root":[NSString stringWithUTF8String:entry->external_content?sc_dlc_external_root:sc_dlc_content_root],
++                        @"delta":@(entry->delta_valid)}];
++                }
++                NSString *generated=nil;stage="content-namespace";
++                if(!sc_port_namespace_build(documents,docs,sources,&generated))return NO;
++                NSString *fullPath=[generated stringByAppendingPathComponent:@"The Sims 4 Packs"];
++                if(strlcpy(sc_dlc_full_root,fullPath.fileSystemRepresentation,sizeof sc_dlc_full_root)>=sizeof sc_dlc_full_root)return NO;
++                deltaPath=[generated stringByAppendingPathComponent:@"Delta"];
++            }
+             stage="contents";C=sc_seed_open_directory(documents,"Contents",NO);if(C<0)return NO;
+             stage="macos";M=sc_seed_open_directory(C,"MacOS",NO);if(M<0)return NO;
+-            stage="data";D=sc_seed_open_directory(documents,"Data",YES);if(D<0)return NO;
+-            stage="delta";if(fstatat(documents,"Delta",&delta,AT_SYMLINK_NOFOLLOW)==0){
+-                // Preserve an existing directory alias as legacy seed did. A
+-                // dangling/non-directory alias is not a genuinely absent Delta.
+-                E=openat(documents,"Delta",O_RDONLY|O_DIRECTORY|O_CLOEXEC);if(E<0)return NO;
++            stage="data";D=content.bundled?openat(content.descriptor,"Data",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC):
++                sc_seed_open_directory(content.descriptor,"Data",YES);if(D<0)return NO;
++            stage="delta";if(fstatat(content.descriptor,"Delta",&delta,AT_SYMLINK_NOFOLLOW)==0){
++                // Legacy external data may use its existing directory alias;
++                // bundled assets must remain real, descriptor-pinned directories.
++                E=openat(content.descriptor,"Delta",O_RDONLY|O_DIRECTORY|O_CLOEXEC|(content.bundled?O_NOFOLLOW:0));if(E<0)return NO;
+             }else if(errno!=ENOENT)return NO;
+             stage="bundle";if(!g_bundle_dir[0])return NO;
+             NSString *bundle=[NSString stringWithUTF8String:g_bundle_dir],*gameData=[bundle stringByAppendingPathComponent:@"GameData"];
+@@ -8645,17 +8734,19 @@
+             stage="links";for(NSString *name in @[@"res",@"Resources",@"Python",@"Support"])
+                 ready=sc_ensure_link(C,name.UTF8String,[gameData stringByAppendingPathComponent:name],NO)&&ready;
+             ready=sc_ensure_link(C,"Frameworks",[bundle stringByAppendingPathComponent:@"Frameworks"],NO)&&ready;
+-            ready=sc_ensure_link(C,"Data",@"../Data",NO)&&ready;
+-            ready=sc_ensure_link(C,"Delta",@"../Delta",YES)&&ready;
+-            stage="identity";BOOL deltaStable=E>=0?sc_seed_entry_is(documents,"Delta",E,YES):
+-                (fstatat(documents,"Delta",&delta,AT_SYMLINK_NOFOLLOW)!=0&&errno==ENOENT);
++            ready=sc_ensure_link(C,"Data",content.bundled?data:@"../Data",NO)&&ready;
++            ready=sc_ensure_link(C,"Delta",content.bundled?deltaPath:@"../Delta",YES)&&ready;
++            stage="identity";BOOL deltaStable=E>=0?sc_seed_entry_is(content.descriptor,"Delta",E,!content.bundled):
++                (fstatat(content.descriptor,"Delta",&delta,AT_SYMLINK_NOFOLLOW)!=0&&errno==ENOENT);
+             ready=sc_seed_entry_is(root,"Documents",documents,NO)&&sc_seed_entry_is(documents,"Contents",C,NO)&&
+-                sc_seed_entry_is(C,"MacOS",M,NO)&&sc_seed_entry_is(documents,"Data",D,YES)&&deltaStable&&ready;
+-            for(NSString *path in @[contents,data,[docs stringByAppendingPathComponent:@"Delta"]])
++                sc_seed_entry_is(C,"MacOS",M,NO)&&sc_seed_entry_is(content.descriptor,"Data",D,!content.bundled)&&
++                sc_port_same_directory(content.descriptor,AT_FDCWD,content.path)&&deltaStable&&ready;
++            NSArray *excluded=content.bundled?@[contents]:@[contents,data,deltaPath];
++            for(NSString *path in excluded)
+                 [[NSURL fileURLWithPath:path]setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:NULL];
+         } @catch(__unused NSException *error){ready=NO;}
+-        @finally {if(E>=0)close(E);if(D>=0)close(D);if(M>=0)close(M);if(C>=0)close(C);if(documents>=0)close(documents);if(root>=0)close(root);
+-            SHIMLOG("seed: required-paths-ready=%d stage=%{public}s optional-delta-may-be-absent=1",ready,stage);}
++        @finally {if(content.descriptor>=0)close(content.descriptor);if(E>=0)close(E);if(D>=0)close(D);if(M>=0)close(M);if(C>=0)close(C);if(documents>=0)close(documents);if(root>=0)close(root);
++            SHIMLOG("seed: required-paths-ready=%d stage=%{public}s bundled-content=%d optional-delta-may-be-absent=1",ready,stage,content.bundled);}
+         return ready;
+     }
+ }
+@@ -8676,7 +8767,7 @@
+     BOOL entryMatches = sc_main_uuid_ok(_dyld_get_image_header(0)) &&
+         sc_safe_read(mainBase + 0x154b968ULL, actualEntry, sizeof actualEntry) == KERN_SUCCESS &&
+         memcmp(actualEntry, offlineEntry, sizeof actualEntry) == 0;
+-    SHIMLOG("Offline v1.30: EA USB adapter removed; launch environment not imported; activationImages=%u localInitPatch=%d", activationImages, entryMatches);
++    SHIMLOG("Offline v1.31: EA USB adapter removed; launch environment not imported; activationImages=%u localInitPatch=%d", activationImages, entryMatches);
+     real__Exit = (void (*)(int))dlsym(RTLD_DEFAULT, "_Exit");
+     real_getpwuid = (struct passwd *(*)(uid_t))dlsym(RTLD_DEFAULT, "getpwuid");
+     real_getpwnam = (struct passwd *(*)(const char *))dlsym(RTLD_DEFAULT, "getpwnam");
+@@ -8685,6 +8776,7 @@
+     const char *exe = _dyld_get_image_name(0);   // the main executable; its directory is the app bundle
+     if (exe) { strlcpy(g_bundle_dir, exe, sizeof g_bundle_dir); char *sl = strrchr(g_bundle_dir, '/'); if (sl) sl[1] = 0; }
+     g_seed_contents_ready=sc_seed_contents(g_virtual_exe, sizeof g_virtual_exe);
++    g_port_base_ready=sc_port_base_prepare();
+     g_german_userdata_ready = sc_german_userdata_prepare();
+     sc_dlc_setup_paths();
+     real_dlopen = (void *(*)(const char *, int))dlsym(RTLD_DEFAULT, "dlopen");
+@@ -9085,7 +9177,7 @@
+     if(self.keyboard)return;
+     self.keyboard=[[SCSoftwareKeyboard alloc]initWithFrame:CGRectMake(0,0,1,1)];self.keyboard.backing=self.backing;[self.backing addSubview:self.keyboard];
+     UIToolbar *tools=[[UIToolbar alloc]initWithFrame:CGRectMake(0,0,320,44)];
+-    tools.items=@[[[UIBarButtonItem alloc]initWithTitle:@"Profil …" style:UIBarButtonItemStylePlain target:self action:@selector(showProfile)],[[UIBarButtonItem alloc]initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace target:nil action:nil],[[UIBarButtonItem alloc]initWithTitle:@"Fertig" style:UIBarButtonItemStyleDone target:self action:@selector(closeKeyboard)]];
++    tools.items=@[[[UIBarButtonItem alloc]initWithTitle:@"Inhalte …" style:UIBarButtonItemStylePlain target:self action:@selector(showContentGuide)],[[UIBarButtonItem alloc]initWithTitle:@"Profil …" style:UIBarButtonItemStylePlain target:self action:@selector(showProfile)],[[UIBarButtonItem alloc]initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace target:nil action:nil],[[UIBarButtonItem alloc]initWithTitle:@"Fertig" style:UIBarButtonItemStyleDone target:self action:@selector(closeKeyboard)]];
+     self.keyboard.accessory=tools;
+ }
+ - (void)showKeyboard {
+@@ -9142,6 +9234,13 @@
+     if(self.hadProxy && self.keyboard.isFirstResponder && [self allowsInput] && ![self hardware]){
+         sc_keyboard_context_dismiss(&_context);[self stopProxy];[self reconcile];
+     }
++}
++- (void)showContentGuide {
++    if(![self active]||[self modal])return;
++    UIViewController *presenter=[self presenter];
++    if(!presenter||!presenter.view.window||presenter.isBeingPresented||presenter.isBeingDismissed||presenter.presentedViewController)return;
++    sc_keyboard_context_dismiss(&_context);[self stopProxy];[self cancelInput];self.button.hidden=YES;
++    PortContentGuidePresent(presenter,sc_port_guide_embedded());
+ }
+ - (void)showProfile {
+     if(![self active] || [self modal])return;
+@@ -9244,9 +9343,20 @@
+     [button addTarget:c action:@selector(cancelInput) forControlEvents:UIControlEventTouchDown | UIControlEventMenuActionTriggered];
+     __weak SCKeyboardProfileControls *weakControls=c;
+     UIAction *profile=[UIAction actionWithTitle:@"Profil …" image:[UIImage systemImageNamed:@"person.crop.circle"] identifier:nil handler:^(__unused UIAction *action){[weakControls showProfile];}];
+-    button.menu=[UIMenu menuWithTitle:@"" children:@[profile]];button.showsMenuAsPrimaryAction=NO;
++    UIAction *content=[UIAction actionWithTitle:@"Dateien & Inhalte …" image:[UIImage systemImageNamed:@"folder"] identifier:nil handler:^(__unused UIAction *action){[weakControls showContentGuide];}];
++    button.menu=[UIMenu menuWithTitle:@"" children:@[profile,content]];button.showsMenuAsPrimaryAction=NO;
+     button.translatesAutoresizingMaskIntoConstraints=NO;[backing addSubview:button];
+     [NSLayoutConstraint activateConstraints:@[[button.topAnchor constraintEqualToAnchor:backing.safeAreaLayoutGuide.topAnchor constant:8],[button.trailingAnchor constraintEqualToAnchor:backing.safeAreaLayoutGuide.trailingAnchor constant:-8],[button.heightAnchor constraintEqualToConstant:44],[button.widthAnchor constraintEqualToConstant:44]]];c.button=button;
++    UIButton *contentHelp=[UIButton buttonWithType:UIButtonTypeSystem];
++    [contentHelp setImage:[UIImage systemImageNamed:@"questionmark.circle"] forState:UIControlStateNormal];
++    contentHelp.backgroundColor=UIColor.secondarySystemBackgroundColor;contentHelp.layer.cornerRadius=8;
++    contentHelp.accessibilityLabel=@"Dateien und Inhalte: Anleitung";
++    [contentHelp addTarget:c action:@selector(showContentGuide) forControlEvents:UIControlEventTouchUpInside];
++    [contentHelp addTarget:c action:@selector(cancelInput) forControlEvents:UIControlEventTouchDown];
++    contentHelp.translatesAutoresizingMaskIntoConstraints=NO;[backing addSubview:contentHelp];
++    [NSLayoutConstraint activateConstraints:@[[contentHelp.topAnchor constraintEqualToAnchor:backing.safeAreaLayoutGuide.topAnchor constant:8],
++        [contentHelp.trailingAnchor constraintEqualToAnchor:button.leadingAnchor constant:-8],
++        [contentHelp.heightAnchor constraintEqualToConstant:44],[contentHelp.widthAnchor constraintEqualToConstant:44]]];
+     button.accessibilityCustomActions=@[[[UIAccessibilityCustomAction alloc]initWithName:@"Profil bearbeiten" target:c selector:@selector(profileAccessibilityAction:)]];
+     objc_setAssociatedObject(backing,@selector(sc_keyboard_profile_attach),c,OBJC_ASSOCIATION_RETAIN_NONATOMIC);[c start];
+ }
+--- /dev/null
++++ PortContentRoot.h
+@@ -0,0 +1,125 @@
++#ifndef PORT_TO_IOS_CONTENT_ROOT_H
++#define PORT_TO_IOS_CONTENT_ROOT_H
++
++#import <Foundation/Foundation.h>
++#include <stdbool.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <limits.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++// Only this selector chooses bundled versus legacy game content. User data is
++// deliberately outside its scope. The returned descriptor belongs to the caller.
++typedef struct {
++    int descriptor;
++    bool bundled;
++    char path[PATH_MAX];
++} SCPortContentRoot;
++
++static bool sc_port_content_mode(id flag, bool *bundled) {
++    if (!bundled) return false;
++    *bundled = false;
++    if (!flag) return true;
++    if (![flag isKindOfClass:NSNumber.class] ||
++        CFGetTypeID((__bridge CFTypeRef)flag) != CFBooleanGetTypeID()) return false;
++    *bundled = [flag boolValue];
++    return true;
++}
++
++static bool sc_port_absolute_root(const char *path) {
++    if (!path || path[0] != '/') return false;
++    size_t length = strnlen(path, PATH_MAX);
++    if (length < 2 || length >= PATH_MAX || path[length - 1] == '/') return false;
++    const char *part = path + 1;
++    for (const char *p = part;; ++p) {
++        unsigned char c = (unsigned char)*p;
++        if (!c || c == '/') {
++            size_t count = (size_t)(p - part);
++            if (!count || count > NAME_MAX || (count == 1 && part[0] == '.') ||
++                (count == 2 && part[0] == '.' && part[1] == '.')) return false;
++            if (!c) return true;
++            part = p + 1;
++        } else if (c < 32 || c == 127) return false;
++    }
++}
++
++static bool sc_port_same_directory(int descriptor, int parent, const char *name) {
++    struct stat opened, named;
++    return descriptor >= 0 && fstat(descriptor, &opened) == 0 &&
++        fstatat(parent, name, &named, AT_SYMLINK_NOFOLLOW) == 0 &&
++        S_ISDIR(opened.st_mode) && S_ISDIR(named.st_mode) &&
++        opened.st_dev == named.st_dev && opened.st_ino == named.st_ino;
++}
++
++static bool sc_port_optional_directory(int parent, const char *name) {
++    struct stat named;
++    if (fstatat(parent, name, &named, AT_SYMLINK_NOFOLLOW) != 0) return errno == ENOENT;
++    if (!S_ISDIR(named.st_mode)) return false;
++    int descriptor = openat(parent, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
++    bool valid = sc_port_same_directory(descriptor, parent, name);
++    if (descriptor >= 0) close(descriptor);
++    return valid;
++}
++
++// bundlePath and documentsPath come from the process's main bundle and home,
++// never a user-configurable path. Components beneath the trusted bundle are
++// opened individually without following symbolic links.
++static bool sc_port_content_open(NSString *bundlePath, NSString *documentsPath,
++                                 id flag, SCPortContentRoot *result) {
++    if (!result) return false;
++    memset(result, 0, sizeof(*result));
++    result->descriptor = -1;
++    bool bundled = false;
++    if (!sc_port_content_mode(flag, &bundled)) return false;
++    const char *rootPath = (bundled ? bundlePath : documentsPath).fileSystemRepresentation;
++    if (!sc_port_absolute_root(rootPath)) return false;
++    if (bundled && ![bundlePath.pathExtension isEqualToString:@"app"]) return false;
++
++    int root = -1, gameData = -1, content = -1, data = -1;
++    bool valid = false;
++    root = open(rootPath, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
++    if (!sc_port_same_directory(root, AT_FDCWD, rootPath)) goto done;
++    if (!bundled) {
++        if (strlcpy(result->path, rootPath, sizeof(result->path)) >= sizeof(result->path)) goto done;
++        result->descriptor = root; root = -1;
++        valid = true;
++        goto done;
++    }
++    gameData = openat(root, "GameData", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
++    if (!sc_port_same_directory(gameData, root, "GameData")) goto done;
++    content = openat(gameData, "Content", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
++    if (!sc_port_same_directory(content, gameData, "Content")) goto done;
++    data = openat(content, "Data", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
++    if (!sc_port_same_directory(data, content, "Data") ||
++        !sc_port_optional_directory(content, "Delta") ||
++        !sc_port_optional_directory(content, "The Sims 4 Packs")) goto done;
++    if (!sc_port_same_directory(root, AT_FDCWD, rootPath) ||
++        !sc_port_same_directory(gameData, root, "GameData") ||
++        !sc_port_same_directory(content, gameData, "Content")) goto done;
++    {
++        int length = snprintf(result->path, sizeof(result->path), "%s/GameData/Content", rootPath);
++        if (length <= 0 || (size_t)length >= sizeof(result->path)) goto done;
++    }
++    result->descriptor = content; content = -1;
++    result->bundled = true;
++    valid = true;
++done:
++    if (data >= 0) close(data);
++    if (content >= 0) close(content);
++    if (gameData >= 0) close(gameData);
++    if (root >= 0) close(root);
++    if (!valid) result->path[0] = 0;
++    return valid;
++}
++
++static bool sc_port_process_content_root(SCPortContentRoot *result) {
++    NSBundle *bundle = NSBundle.mainBundle;
++    return sc_port_content_open(bundle.bundlePath,
++        [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"],
++        [bundle objectForInfoDictionaryKey:@"PortToIosBundledContent"], result);
++}
++
++#endif
+--- /dev/null
++++ PortContentNamespace.h
+@@ -0,0 +1,153 @@
++// Private, generated native-game namespace. Imported content is always measured
++// through its original NOFOLLOW descriptors; these links are only for game I/O.
++#ifndef PORT_CONTENT_NAMESPACE_H
++#define PORT_CONTENT_NAMESPACE_H
++#import <Foundation/Foundation.h>
++#import <CommonCrypto/CommonDigest.h>
++#include <dirent.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++static NSString *sc_port_namespace_hash(NSData *data) {
++    unsigned char hash[CC_SHA256_DIGEST_LENGTH];
++    if(data.length>UINT32_MAX)return nil;
++    CC_SHA256(data.bytes,(CC_LONG)data.length,hash);
++    char text[65];for(size_t i=0;i<sizeof hash;i++)snprintf(text+i*2,3,"%02x",hash[i]);
++    return [NSString stringWithUTF8String:text];
++}
++static BOOL sc_port_namespace_record(int directory,const char *name,NSData *expected,BOOL create) {
++    int fd=openat(directory,name,O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC);
++    if(fd<0&&errno==ENOENT&&create){
++        fd=openat(directory,name,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600);
++        if(fd<0)return NO;
++        size_t sent=0;BOOL ok=YES;
++        while(sent<expected.length){ssize_t n=write(fd,(const char *)expected.bytes+sent,expected.length-sent);
++            if(n<0&&errno==EINTR)continue;if(n<=0){ok=NO;break;}sent+=(size_t)n;}
++        ok=fsync(fd)==0&&ok;close(fd);if(!ok)return NO;
++        fd=openat(directory,name,O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC);
++    }
++    if(fd<0)return NO;
++    struct stat a,b,named;BOOL ok=fstat(fd,&a)==0&&S_ISREG(a.st_mode)&&a.st_nlink==1&&a.st_size==(off_t)expected.length;
++    NSMutableData *read=[NSMutableData dataWithLength:expected.length];size_t got=0;
++    while(ok&&got<read.length){ssize_t n=pread(fd,(char *)read.mutableBytes+got,read.length-got,(off_t)got);
++        if(n<0&&errno==EINTR)continue;if(n<=0){ok=NO;break;}got+=(size_t)n;}
++    ok=ok&&[read isEqual:expected]&&fstat(fd,&b)==0&&a.st_dev==b.st_dev&&a.st_ino==b.st_ino&&a.st_size==b.st_size&&
++        a.st_mtimespec.tv_sec==b.st_mtimespec.tv_sec&&a.st_mtimespec.tv_nsec==b.st_mtimespec.tv_nsec&&
++        a.st_ctimespec.tv_sec==b.st_ctimespec.tv_sec&&a.st_ctimespec.tv_nsec==b.st_ctimespec.tv_nsec&&
++        fstatat(directory,name,&named,AT_SYMLINK_NOFOLLOW)==0&&S_ISREG(named.st_mode)&&named.st_nlink==1&&
++        named.st_dev==b.st_dev&&named.st_ino==b.st_ino;
++    close(fd);return ok;
++}
++static int sc_port_namespace_directory(int parent,const char *name,BOOL *created) {
++    *created=NO;
++    if(mkdirat(parent,name,0700)==0)*created=YES;else if(errno!=EEXIST)return -1;
++    int fd=openat(parent,name,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
++    if(fd>=0&&!sc_port_same_directory(fd,parent,name)){close(fd);return -1;}
++    return fd;
++}
++static int sc_port_namespace_staging(int parent,char name[96]) {
++    for(unsigned attempt=0;attempt<8;attempt++){
++        snprintf(name,96,".PortToIos-stage-%ld-%08x",(long)getpid(),arc4random());
++        if(mkdirat(parent,name,0700)==0){
++            int fd=openat(parent,name,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
++            if(fd>=0&&!sc_port_same_directory(fd,parent,name)){close(fd);return -1;}
++            return fd;
++        }
++        if(errno!=EEXIST)return -1;
++    }
++    return -1;
++}
++static int sc_port_namespace_owner(int documents) {
++    NSData *record=[@"PortToIos generated content namespace v1\n" dataUsingEncoding:NSUTF8StringEncoding];
++    int owner=openat(documents,".PortToIosContent",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
++    if(owner<0&&errno==ENOENT){
++        char temporary[96];int stage=sc_port_namespace_staging(documents,temporary);if(stage<0)return -1;
++        BOOL prepared=sc_port_namespace_record(stage,"owner",record,YES)&&fsync(stage)==0;
++        if(prepared&&sc_port_same_directory(stage,documents,temporary)){
++            if(renameatx_np(documents,temporary,documents,".PortToIosContent",RENAME_EXCL)&&errno!=EEXIST)prepared=NO;
++        }else prepared=NO;
++        close(stage);if(!prepared||fsync(documents))return -1;
++        owner=openat(documents,".PortToIosContent",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
++    }
++    if(owner>=0&&(!sc_port_namespace_record(owner,"owner",record,NO)||
++       !sc_port_same_directory(owner,documents,".PortToIosContent"))){close(owner);return -1;}
++    return owner;
++}
++static BOOL sc_port_namespace_names(int fd,NSSet<NSString *> *expected) {
++    int copy=dup(fd);if(copy<0)return NO;DIR *dir=fdopendir(copy);if(!dir){close(copy);return NO;}
++    rewinddir(dir);NSMutableSet *found=[NSMutableSet new];BOOL ok=YES;
++    for(;;){errno=0;struct dirent *entry=readdir(dir);if(!entry){if(errno)ok=NO;break;}
++        if(!strcmp(entry->d_name,".")||!strcmp(entry->d_name,".."))continue;
++        NSString *name=[NSString stringWithUTF8String:entry->d_name];if(!name){ok=NO;break;}[found addObject:name];}
++    closedir(dir);return ok&&[found isEqual:expected];
++}
++// Every source has already passed immutable-manifest validation. Reopen each
++// complete root without following links and include identity in the generation.
++// No existing file/directory/link is removed or overwritten, even on failure.
++static BOOL sc_port_namespace_build(int documents,NSString *documentsPath,
++                                    NSArray<NSDictionary *> *sources,NSString **result) {
++    if(!result||sources.count>160||!sc_port_absolute_root(documentsPath.fileSystemRepresentation))return NO;
++    NSMutableArray *pins=[NSMutableArray new],*records=[NSMutableArray new];
++    NSMutableSet *ids=[NSMutableSet new];BOOL ok=NO,created=NO;int owner=-1,generation=-1,full=-1,delta=-1;
++    @try {
++        for(NSDictionary *item in sources){
++            NSString *identifier=item[@"id"],*root=item[@"root"];
++            if(![identifier isKindOfClass:NSString.class]||!sc_dlc_pack_id(identifier.UTF8String)||[ids containsObject:identifier]||
++               ![root isKindOfClass:NSString.class]||!sc_port_absolute_root(root.fileSystemRepresentation))return NO;
++            [ids addObject:identifier];
++            int rootFD=open(root.fileSystemRepresentation,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
++            if(rootFD<0)return NO;
++            @try {
++                for(NSString *kind in ([item[@"delta"] boolValue]?@[@"The Sims 4 Packs",@"Delta"]:@[@"The Sims 4 Packs"])){
++                    NSString *relative=[kind stringByAppendingPathComponent:identifier];
++                    int target=sc_dlc_open_child(rootFD,relative.UTF8String,true);struct stat st;
++                    if(target<0)return NO;
++                    if(fstat(target,&st)){close(target);return NO;}
++                    NSString *path=[root stringByAppendingPathComponent:relative];
++                    [pins addObject:@{@"fd":@(target),@"path":path}];
++                    [records addObject:@{@"kind":kind,@"id":identifier,@"path":path,@"device":@((uint64_t)st.st_dev),@"inode":@((uint64_t)st.st_ino)}];
++                }
++            } @finally {close(rootFD);}
++        }
++        NSData *record=[NSJSONSerialization dataWithJSONObject:@{@"schema":@1,@"links":records} options:NSJSONWritingSortedKeys error:NULL];
++        NSString *identity=sc_port_namespace_hash(record);if(!identity)return NO;
++        owner=sc_port_namespace_owner(documents);if(owner<0)return NO;
++        generation=openat(owner,identity.UTF8String,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
++        BOOL newGeneration=NO;char temporary[96]={0};
++        if(generation<0&&errno==ENOENT){generation=sc_port_namespace_staging(owner,temporary);newGeneration=YES;}
++        if(generation<0)return NO;
++        full=newGeneration?sc_port_namespace_directory(generation,"The Sims 4 Packs",&created):
++            openat(generation,"The Sims 4 Packs",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);if(full<0)return NO;
++        delta=newGeneration?sc_port_namespace_directory(generation,"Delta",&created):
++            openat(generation,"Delta",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);if(delta<0)return NO;
++        NSMutableSet *fullNames=[NSMutableSet new],*deltaNames=[NSMutableSet new];
++        for(NSDictionary *link in records){
++            BOOL isDelta=[link[@"kind"] isEqual:@"Delta"];int fd=isDelta?delta:full;
++            NSString *name=link[@"id"],*path=link[@"path"];
++            [(isDelta?deltaNames:fullNames) addObject:name];
++            if(newGeneration&&symlinkat(path.fileSystemRepresentation,fd,name.UTF8String))return NO;
++            struct stat st;char target[PATH_MAX];
++            ssize_t n=readlinkat(fd,name.UTF8String,target,sizeof target);
++            if(fstatat(fd,name.UTF8String,&st,AT_SYMLINK_NOFOLLOW)||!S_ISLNK(st.st_mode)||n<0||
++               (size_t)n!=strlen(path.fileSystemRepresentation)||memcmp(target,path.fileSystemRepresentation,(size_t)n))return NO;
++        }
++        if(!sc_port_namespace_names(full,fullNames)||!sc_port_namespace_names(delta,deltaNames)||
++           !sc_port_namespace_record(generation,"manifest.json",record,newGeneration)||
++           !sc_port_namespace_names(generation,[NSSet setWithArray:@[@"The Sims 4 Packs",@"Delta",@"manifest.json"]]))return NO;
++        for(NSDictionary *pin in pins)if(!sc_port_same_directory([pin[@"fd"] intValue],AT_FDCWD,[pin[@"path"] fileSystemRepresentation]))return NO;
++        if(!sc_port_same_directory(owner,documents,".PortToIosContent")||
++           !sc_port_same_directory(generation,owner,newGeneration?temporary:identity.UTF8String)||
++           !sc_port_same_directory(full,generation,"The Sims 4 Packs")||!sc_port_same_directory(delta,generation,"Delta"))return NO;
++        if(fsync(full)||fsync(delta)||fsync(generation))return NO;
++        if(newGeneration&&renameatx_np(owner,temporary,owner,identity.UTF8String,RENAME_EXCL))return NO;
++        if(!sc_port_same_directory(generation,owner,identity.UTF8String)||fsync(owner)||fsync(documents))return NO;
++        *result=[[documentsPath stringByAppendingPathComponent:@".PortToIosContent"] stringByAppendingPathComponent:identity];ok=YES;
++    } @finally {
++        for(NSDictionary *pin in pins)close([pin[@"fd"] intValue]);
++        if(delta>=0)close(delta);if(full>=0)close(full);if(generation>=0)close(generation);if(owner>=0)close(owner);
++    }
++    return ok;
++}
++#endif
+--- /dev/null
++++ PortDataValidation.h
+@@ -0,0 +1,292 @@
++#ifndef PORT_TO_IOS_DATA_VALIDATION_H
++#define PORT_TO_IOS_DATA_VALIDATION_H
++
++#import <Foundation/Foundation.h>
++#include <CommonCrypto/CommonDigest.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <limits.h>
++#include <stdbool.h>
++#include <stdint.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++/* Small trusted bundle inventory; bulk DBPF data is size/header checked, while
++ * configuration and archive bytes are hashed in bounded streaming chunks. */
++enum { SCPortDataManifestLimit = 1024 * 1024, SCPortDataFileLimit = 512,
++       SCPortDataDepthLimit = 64 };
++
++typedef struct {
++    int descriptors[SCPortDataDepthLimit];
++    struct stat identity[SCPortDataDepthLimit];
++    char *names[SCPortDataDepthLimit];
++    char path[PATH_MAX];
++    unsigned count;
++} SCPortDataPath;
++
++static BOOL sc_port_data_fail(NSString **reason, NSString *message) {
++    if (reason) *reason = message;
++    return NO;
++}
++
++static bool sc_port_data_same_object(const struct stat *a, const struct stat *b) {
++    return a->st_dev == b->st_dev && a->st_ino == b->st_ino && a->st_mode == b->st_mode;
++}
++
++static bool sc_port_data_same_file(const struct stat *a, const struct stat *b) {
++    return sc_port_data_same_object(a, b) && a->st_size == b->st_size &&
++        a->st_mtimespec.tv_sec == b->st_mtimespec.tv_sec &&
++        a->st_mtimespec.tv_nsec == b->st_mtimespec.tv_nsec &&
++        a->st_ctimespec.tv_sec == b->st_ctimespec.tv_sec &&
++        a->st_ctimespec.tv_nsec == b->st_ctimespec.tv_nsec;
++}
++
++static bool sc_port_data_relative(NSString *value) {
++    if (![value isKindOfClass:NSString.class] || !value.length) return false;
++    const char *path = value.UTF8String;
++    if (!path) return false;
++    size_t length = strlen(path);
++    if (!length || length >= PATH_MAX || length != [value lengthOfBytesUsingEncoding:NSUTF8StringEncoding] ||
++        path[0] == '/' || path[length - 1] == '/') return false;
++    unsigned components = 0;
++    for (const char *component = path; *component;) {
++        const char *end = strchr(component, '/');
++        size_t count = end ? (size_t)(end - component) : strlen(component);
++        if (!count || count > NAME_MAX || ++components >= SCPortDataDepthLimit ||
++            (count == 1 && component[0] == '.') ||
++            (count == 2 && component[0] == '.' && component[1] == '.')) return false;
++        for (size_t i = 0; i < count; ++i)
++            if ((unsigned char)component[i] < 32 || (unsigned char)component[i] == 127 || component[i] == '\\') return false;
++        if (!end) break;
++        component = end + 1;
++    }
++    return true;
++}
++
++static void sc_port_data_path_close(SCPortDataPath *path) {
++    while (path->count) close(path->descriptors[--path->count]);
++}
++
++static bool sc_port_data_path_stable(const SCPortDataPath *path) {
++    if (!path->count) return false;
++    for (unsigned i = 0; i < path->count; ++i) {
++        struct stat descriptor, entry;
++        if (fstat(path->descriptors[i], &descriptor) ||
++            !sc_port_data_same_object(&path->identity[i], &descriptor)) return false;
++        if (i && (fstatat(path->descriptors[i - 1], path->names[i], &entry, AT_SYMLINK_NOFOLLOW) ||
++                  !sc_port_data_same_object(&path->identity[i], &entry))) return false;
++        if (i + 1 == path->count && !sc_port_data_same_file(&path->identity[i], &descriptor)) return false;
++    }
++    return true;
++}
++
++/* Keep every ancestor pinned until the read finishes and recheck its named
++ * entry. A replaced directory cannot redirect a read through a symlink. */
++static bool sc_port_data_path_open(int root, NSString *relative, SCPortDataPath *result) {
++    memset(result, 0, sizeof(*result));
++    if (!sc_port_data_relative(relative)) return false;
++    int descriptor = fcntl(root, F_DUPFD_CLOEXEC, 0);
++    struct stat st;
++    if (descriptor < 0) return false;
++    if (fstat(descriptor, &st) || !S_ISDIR(st.st_mode)) { close(descriptor); return false; }
++    result->descriptors[0] = descriptor; result->identity[0] = st; result->count = 1;
++    strlcpy(result->path, relative.UTF8String, sizeof(result->path));
++    char *component = result->path;
++    while (component && *component) {
++        char *next = strchr(component, '/');
++        if (next) *next++ = 0;
++        unsigned index = result->count;
++        int flags = O_RDONLY | O_NOFOLLOW | O_CLOEXEC | (next ? O_DIRECTORY : O_NONBLOCK);
++        descriptor = openat(result->descriptors[index - 1], component, flags);
++        if (descriptor < 0) goto invalid;
++        result->descriptors[index] = descriptor;
++        result->names[index] = component;
++        ++result->count;
++        if (fstat(descriptor, &result->identity[index]) ||
++            (next ? !S_ISDIR(result->identity[index].st_mode) : !S_ISREG(result->identity[index].st_mode))) goto invalid;
++        component = next;
++    }
++    if (!sc_port_data_path_stable(result)) goto invalid;
++    return true;
++invalid:
++    sc_port_data_path_close(result);
++    return false;
++}
++
++static bool sc_port_data_integer(id object, int64_t *result) {
++    if (![object isKindOfClass:NSNumber.class] ||
++        CFGetTypeID((__bridge CFTypeRef)object) == CFBooleanGetTypeID() ||
++        CFNumberIsFloatType((__bridge CFNumberRef)object)) return false;
++    if ([object compare:@0] == NSOrderedAscending || [object compare:@(INT64_MAX)] == NSOrderedDescending) return false;
++    *result = [object longLongValue];
++    return true;
++}
++
++static bool sc_port_data_hex(id value, unsigned char *output, size_t count) {
++    if (![value isKindOfClass:NSString.class] || [value length] != count * 2) return false;
++    const char *hex = [value UTF8String];
++    if (!hex || strlen(hex) != count * 2) return false;
++    for (size_t i = 0; i < count * 2; ++i) {
++        unsigned char c = (unsigned char)hex[i];
++        unsigned v = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 :
++                     c >= 'A' && c <= 'F' ? c - 'A' + 10 : 16;
++        if (v == 16) return false;
++        if (i % 2) output[i / 2] |= (unsigned char)v;
++        else output[i / 2] = (unsigned char)(v << 4);
++    }
++    return true;
++}
++
++static bool sc_port_data_pread_all(int descriptor, void *bytes, size_t length, off_t offset) {
++    size_t done = 0;
++    while (done < length) {
++        ssize_t count = pread(descriptor, (unsigned char *)bytes + done, length - done, offset + (off_t)done);
++        if (count < 0 && errno == EINTR) continue;
++        if (count <= 0) return false;
++        done += (size_t)count;
++    }
++    return true;
++}
++
++static bool sc_port_data_hash(int descriptor, int64_t length, unsigned char output[CC_SHA256_DIGEST_LENGTH]) {
++    CC_SHA256_CTX hash;
++    if (CC_SHA256_Init(&hash) != 1) return false;
++    unsigned char buffer[65536];
++    for (int64_t offset = 0; offset < length;) {
++        size_t count = (size_t)MIN((int64_t)sizeof(buffer), length - offset);
++        if (!sc_port_data_pread_all(descriptor, buffer, count, (off_t)offset) ||
++            CC_SHA256_Update(&hash, buffer, (CC_LONG)count) != 1) return false;
++        offset += (int64_t)count;
++    }
++    return CC_SHA256_Final(output, &hash) == 1;
++}
++
++/* Foundation accepts repeated JSON member names. Reject these before trusting
++ * the decoded dictionary, including differently escaped spellings of a key. */
++static void sc_port_data_json_space(const unsigned char **cursor, const unsigned char *end) {
++    while (*cursor < end && (**cursor == ' ' || **cursor == '\t' || **cursor == '\r' || **cursor == '\n')) ++*cursor;
++}
++
++static bool sc_port_data_json_string(const unsigned char **cursor, const unsigned char *end) {
++    if (*cursor == end || *(*cursor)++ != '"') return false;
++    while (*cursor < end) {
++        unsigned char c = *(*cursor)++;
++        if (c == '"') return true;
++        if (c == '\\') { if (*cursor == end) return false; ++*cursor; }
++    }
++    return false;
++}
++
++static bool sc_port_data_json_unique_value(const unsigned char **cursor, const unsigned char *end, unsigned depth) {
++    sc_port_data_json_space(cursor, end);
++    if (*cursor == end || depth >= SCPortDataDepthLimit) return false;
++    unsigned char type = **cursor;
++    if (type == '"') return sc_port_data_json_string(cursor, end);
++    if (type != '{' && type != '[') {
++        const unsigned char *start = *cursor;
++        while (*cursor < end && **cursor != ',' && **cursor != '}' && **cursor != ']' &&
++               **cursor != ' ' && **cursor != '\t' && **cursor != '\r' && **cursor != '\n') ++*cursor;
++        return *cursor > start;
++    }
++    ++*cursor;
++    unsigned char close = type == '{' ? '}' : ']';
++    NSMutableSet<NSString *> *keys = type == '{' ? [NSMutableSet new] : nil;
++    sc_port_data_json_space(cursor, end);
++    if (*cursor < end && **cursor == close) { ++*cursor; return true; }
++    while (*cursor < end) {
++        if (keys) {
++            const unsigned char *start = *cursor;
++            if (!sc_port_data_json_string(cursor, end)) return false;
++            NSData *encoded = [NSData dataWithBytes:start length:(NSUInteger)(*cursor - start)];
++            id key = [NSJSONSerialization JSONObjectWithData:encoded options:NSJSONReadingFragmentsAllowed error:NULL];
++            if (![key isKindOfClass:NSString.class] || [keys containsObject:key]) return false;
++            [keys addObject:key];
++            sc_port_data_json_space(cursor, end);
++            if (*cursor == end || *(*cursor)++ != ':') return false;
++        }
++        if (!sc_port_data_json_unique_value(cursor, end, depth + 1)) return false;
++        sc_port_data_json_space(cursor, end);
++        if (*cursor == end) return false;
++        if (*(*cursor)++ == close) return true;
++        if ((*cursor)[-1] != ',') return false;
++        sc_port_data_json_space(cursor, end);
++    }
++    return false;
++}
++
++static bool sc_port_data_json_unique(NSData *bytes) {
++    if (!bytes.length) return false;
++    const unsigned char *cursor = bytes.bytes, *end = cursor + bytes.length;
++    if (!sc_port_data_json_unique_value(&cursor, end, 0)) return false;
++    sc_port_data_json_space(&cursor, end);
++    return cursor == end;
++}
++
++static BOOL sc_port_data_validate(int bundleRootFD, int dataRootFD, NSString **reason) {
++    if (reason) *reason = nil;
++    struct stat dataRoot;
++    if (fstat(dataRootFD, &dataRoot) || !S_ISDIR(dataRoot.st_mode))
++        return sc_port_data_fail(reason, @"Das Verzeichnis der Basisdaten ist ungültig.");
++    SCPortDataPath manifestPath;
++    if (!sc_port_data_path_open(bundleRootFD, @"GameData/PortToIosDataManifest.json", &manifestPath))
++        return sc_port_data_fail(reason, @"Das Manifest der Basisdaten fehlt oder ist beschädigt.");
++    NSData *manifest = nil;
++    @try {
++        off_t length = manifestPath.identity[manifestPath.count - 1].st_size;
++        if (length > 0 && length <= SCPortDataManifestLimit) {
++            NSMutableData *bytes = [NSMutableData dataWithLength:(NSUInteger)length];
++            if (sc_port_data_pread_all(manifestPath.descriptors[manifestPath.count - 1], bytes.mutableBytes, bytes.length, 0) &&
++                sc_port_data_path_stable(&manifestPath)) manifest = bytes;
++        }
++    } @finally { sc_port_data_path_close(&manifestPath); }
++    id parsed = manifest ? [NSJSONSerialization JSONObjectWithData:manifest options:0 error:NULL] : nil;
++    if (![parsed isKindOfClass:NSDictionary.class] || [parsed count] != 3 || !sc_port_data_json_unique(manifest))
++        return sc_port_data_fail(reason, @"Das Manifest der Basisdaten ist ungültig.");
++    NSDictionary *object = parsed;
++    int64_t schema;
++    if (!sc_port_data_integer(object[@"schema"], &schema) || schema != 1 ||
++        ![object[@"baseGameVersion"] isEqual:@"1.129.39.1230"])
++        return sc_port_data_fail(reason, @"Das Manifest passt nicht zur unterstützten Spielversion 1.129.39.1230.");
++    NSArray *files = object[@"files"];
++    if (![files isKindOfClass:NSArray.class] || !files.count || files.count > SCPortDataFileLimit)
++        return sc_port_data_fail(reason, @"Das Manifest enthält keine gültige Liste der Basisdaten.");
++    NSMutableSet<NSString *> *seen = [NSMutableSet new];
++    for (id item in files) {
++        if (![item isKindOfClass:NSDictionary.class] || [item count] != 3)
++            return sc_port_data_fail(reason, @"Ein Eintrag im Datenmanifest ist ungültig.");
++        NSDictionary *entry = item;
++        NSString *relative = entry[@"path"];
++        int64_t length;
++        bool dbpf = [relative isKindOfClass:NSString.class] &&
++            [@[@"package", @"world"] containsObject:relative.pathExtension.lowercaseString];
++        unsigned char expected[CC_SHA256_DIGEST_LENGTH] = {0};
++        if (!sc_port_data_relative(relative) || !sc_port_data_integer(entry[@"bytes"], &length) ||
++            [seen containsObject:relative.lowercaseString] ||
++            !sc_port_data_hex(entry[dbpf ? @"header12" : @"sha256"], expected, dbpf ? 12 : CC_SHA256_DIGEST_LENGTH) ||
++            (dbpf && (length < 12 || memcmp(expected, "DBPF", 4))))
++            return sc_port_data_fail(reason, @"Ein Pfad oder Prüfwert im Datenmanifest ist ungültig.");
++        [seen addObject:relative.lowercaseString];
++        SCPortDataPath file;
++        if (!sc_port_data_path_open(dataRootFD, relative, &file))
++            return sc_port_data_fail(reason, [NSString stringWithFormat:@"Eine Basisdatei fehlt oder ist nicht lesbar: %@", relative]);
++        bool valid = false;
++        @try {
++            unsigned index = file.count - 1;
++            if (file.identity[index].st_size == length) {
++                unsigned char actual[CC_SHA256_DIGEST_LENGTH] = {0};
++                bool read = dbpf ? sc_port_data_pread_all(file.descriptors[index], actual, 12, 0) :
++                                   sc_port_data_hash(file.descriptors[index], length, actual);
++                valid = read && !memcmp(actual, expected, dbpf ? 12 : CC_SHA256_DIGEST_LENGTH) && sc_port_data_path_stable(&file);
++            }
++        } @finally { sc_port_data_path_close(&file); }
++        if (!valid)
++            return sc_port_data_fail(reason, [NSString stringWithFormat:@"Eine Basisdatei ist unvollständig, verändert oder beschädigt: %@", relative]);
++    }
++    struct stat finalRoot;
++    if (fstat(dataRootFD, &finalRoot) || !sc_port_data_same_object(&dataRoot, &finalRoot))
++        return sc_port_data_fail(reason, @"Die Basisdaten wurden während der Prüfung verschoben.");
++    return YES;
++}
++
++#endif
+--- /dev/null
++++ PortContentGuide.h
+@@ -0,0 +1,190 @@
++#ifndef PORT_TO_IOS_CONTENT_GUIDE_H
++#define PORT_TO_IOS_CONTENT_GUIDE_H
++
++#import <UIKit/UIKit.h>
++
++// A UIKit-only help surface: presenting or dismissing it never starts the game,
++// changes content references, imports files or touches saves. The host chooses
++// when input should be suspended before calling PortContentGuidePresent.
++@interface SCPortContentGuideController : UIViewController
++@property(nonatomic) BOOL embeddedBase;
++- (instancetype)initWithEmbeddedBase:(BOOL)embeddedBase;
++@end
++
++@implementation SCPortContentGuideController
++
++- (instancetype)initWithEmbeddedBase:(BOOL)embeddedBase {
++    self = [super initWithNibName:nil bundle:nil];
++    if (self) {
++        _embeddedBase = embeddedBase;
++        self.title = @"Dateien & Inhalte";
++    }
++    return self;
++}
++
++- (UILabel *)label:(NSString *)text style:(UIFontTextStyle)style secondary:(BOOL)secondary {
++    UILabel *label = [UILabel new];
++    label.text = text;
++    label.numberOfLines = 0;
++    label.font = [UIFont preferredFontForTextStyle:style];
++    label.adjustsFontForContentSizeCategory = YES;
++    label.textColor = secondary ? UIColor.secondaryLabelColor : UIColor.labelColor;
++    if ([style isEqualToString:UIFontTextStyleTitle1] ||
++        [style isEqualToString:UIFontTextStyleTitle2] ||
++        [style isEqualToString:UIFontTextStyleHeadline]) {
++        label.accessibilityTraits |= UIAccessibilityTraitHeader;
++    }
++    return label;
++}
++
++- (UIView *)card:(NSString *)title paragraphs:(NSArray<NSString *> *)paragraphs {
++    UIStackView *contents = [UIStackView new];
++    contents.axis = UILayoutConstraintAxisVertical;
++    contents.spacing = 12;
++    [contents addArrangedSubview:[self label:title style:UIFontTextStyleHeadline secondary:NO]];
++    for (NSString *paragraph in paragraphs) {
++        [contents addArrangedSubview:[self label:paragraph style:UIFontTextStyleBody secondary:NO]];
++    }
++    contents.translatesAutoresizingMaskIntoConstraints = NO;
++    UIView *card = [UIView new];
++    card.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
++    card.layer.cornerRadius = 16;
++    [card addSubview:contents];
++    [NSLayoutConstraint activateConstraints:@[
++        [contents.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:20],
++        [contents.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-20],
++        [contents.topAnchor constraintEqualToAnchor:card.topAnchor constant:20],
++        [contents.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-20]
++    ]];
++    return card;
++}
++
++- (NSString *)filesLocation {
++    id name = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleDisplayName"];
++    if (![name isKindOfClass:NSString.class] || ![name length]) {
++        name = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleName"];
++    }
++    if (![name isKindOfClass:NSString.class] || ![name length]) name = @"The Sims 4";
++    NSString *device = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad ? @"iPad" : @"iPhone";
++    return [NSString stringWithFormat:@"Dateien → Durchsuchen → Auf meinem %@ → %@", device, name];
++}
++
++- (void)viewDidLoad {
++    [super viewDidLoad];
++    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
++    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc]
++        initWithTitle:@"Fertig" style:UIBarButtonItemStyleDone target:self action:@selector(closeGuide)];
++    self.navigationItem.rightBarButtonItem.accessibilityHint = @"Schließt die Anleitung und kehrt zum vorherigen Bildschirm zurück.";
++
++    UIScrollView *scroll = [UIScrollView new];
++    scroll.translatesAutoresizingMaskIntoConstraints = NO;
++    scroll.alwaysBounceVertical = YES;
++    scroll.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
++    [self.view addSubview:scroll];
++
++    UIStackView *stack = [UIStackView new];
++    stack.axis = UILayoutConstraintAxisVertical;
++    stack.spacing = 16;
++    stack.translatesAutoresizingMaskIntoConstraints = NO;
++    [scroll addSubview:stack];
++    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
++    [NSLayoutConstraint activateConstraints:@[
++        [scroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
++        [scroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
++        [scroll.topAnchor constraintEqualToAnchor:safe.topAnchor],
++        [scroll.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
++        [stack.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:20],
++        [stack.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-20],
++        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:24],
++        [stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-24],
++        [stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-40]
++    ]];
++
++    UILabel *eyebrow = [self label:@"PORTTOIOS · SIMS 4" style:UIFontTextStyleCaption1 secondary:YES];
++    [stack addArrangedSubview:eyebrow];
++    [stack addArrangedSubview:[self label:@"Deine Dateien.\nDein Spiel." style:UIFontTextStyleTitle1 secondary:NO]];
++    [stack addArrangedSubview:[self label:
++        self.embeddedBase ? @"Die Spieldaten sind in dieser IPA enthalten. Zusätzliche Packs kannst du später über die Dateien-App ergänzen."
++                          : @"Die App ist bereit für deine Spieldaten. Kopiere sie einmal über die Dateien-App; zusätzliche Packs kannst du später ergänzen."
++        style:UIFontTextStyleBody secondary:YES]];
++
++    [stack addArrangedSubview:[self card:@"Dein Ordner auf diesem Gerät" paragraphs:@[
++        [self filesLocation],
++        @"Hier liegen die Ordner Data, Delta und The Sims 4 Packs. „Documents“ ist nur der technische Name dieses Bereichs: Lege keinen zusätzlichen Documents- oder Contents-Ordner an."
++    ]]];
++
++    if (self.embeddedBase) {
++        [stack addArrangedSubview:[self card:@"Grundspiel ist bereits dabei" paragraphs:@[
++            @"Du musst Data nicht kopieren. Das Grundspiel und die beim Export ausgewählten Packs sind bereits Teil der IPA.",
++            @"Die sichtbaren Ordner in Dateien sind für spätere Ergänzungen. Eine zusätzliche Data-Kopie ersetzt die eingebauten Spieldaten nicht."
++        ]]];
++    } else {
++        [stack addArrangedSubview:[self card:@"1. Grundspiel auf dem Mac finden" paragraphs:@[
++            @"Öffne im Finder das Kontextmenü von The Sims 4.app und wähle „Paketinhalt zeigen“. Öffne Contents → Data.",
++            @"Diese Port-Version benötigt die vollständigen Data-Dateien der Spielversion 1.129.39.1230. Verwende dieselbe Installation, die du in PortToIos ausgewählt hast."
++        ]]];
++        [stack addArrangedSubview:[self card:@"2. Data auf das Gerät kopieren" paragraphs:@[
++            @"Übertrage die Dateien, zum Beispiel über iCloud Drive oder AirDrop. Öffne in der Dateien-App den oben gezeigten App-Ordner.",
++            @"Kopiere den gesamten Inhalt des Mac-Ordners Data in den dortigen Ordner Data. Die Dateien gehören direkt hinein; vermeide einen zweiten Data-Ordner unter Data.",
++            @"Falls du ein ZIP übertragen hast, entpacke es zuerst und warte, bis alle Dateien vollständig auf dem Gerät verfügbar sind."
++        ]]];
++    }
++
++    [stack addArrangedSubview:[self card:@"Packs ergänzen – jetzt oder später" paragraphs:@[
++        @"Das funktioniert mit beiden Exportarten. Beende das Spiel vor dem Kopieren vollständig.",
++        @"Auf dem Mac liegt der vollständige Pack-Ordner im Ordner „The Sims 4 Packs“ neben der Spiel-App. Kopiere den gewünschten Unterordner in Dateien nach The Sims 4 Packs/<Pack-ID>.",
++        @"Öffne außerdem The Sims 4.app → Paketinhalt zeigen → Contents → Delta. Kopiere den zugehörigen Delta-Unterordner in Dateien nach Delta/<Pack-ID>.",
++        @"Beispiel: The Sims 4 Packs/EP01 und Delta/EP01. EP01 ist nur ein Beispiel; verwende in beiden Ordnern dieselbe Pack-ID.",
++        @"Jedes zusätzliche Pack braucht beide vollständigen, zusammenpassenden Ordner für Spielversion 1.129.39.1230. Ein Delta-Ordner allein reicht nicht. Bereits in der IPA enthaltene Packs haben Vorrang; um sie zu ersetzen, erstelle eine neue IPA."
++    ]]];
++
++    [stack addArrangedSubview:[self card:@"Nach dem Kopieren" paragraphs:@[
++        @"Warte, bis jede Übertragung abgeschlossen ist. Schließe die App im App-Umschalter und öffne sie neu. Die Inhalte werden beim nächsten Start geprüft.",
++        @"Falls Dateien fehlen oder nicht zusammenpassen, bleibt der Spielstart angehalten. Prüfe dann das genannte Pack und dessen Delta-Ordner; ein erneuter Start übernimmt erst den fertigen Stand."
++    ]]];
++
++    [stack addArrangedSubview:[self card:@"Spielstände und Mods bleiben getrennt" paragraphs:@[
++        @"Deine Spielstände liegen unter Electronic Arts/The Sims 4/saves, deine Mods unter Electronic Arts/The Sims 4/Mods. „Die Sims 4“ ist die deutsche Verknüpfung auf denselben Spielordner.",
++        @"Ersetze diese Ordner beim Import von Data oder Packs nicht. Sichere vorhandene Spielstände, bevor du Inhalte entfernst oder austauschst."
++    ]]];
++
++    UIButton *done = [UIButton buttonWithType:UIButtonTypeSystem];
++    [done setTitle:@"Verstanden – zurück" forState:UIControlStateNormal];
++    done.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
++    done.titleLabel.adjustsFontForContentSizeCategory = YES;
++    done.titleLabel.numberOfLines = 0;
++    done.titleLabel.textAlignment = NSTextAlignmentCenter;
++    done.contentEdgeInsets = UIEdgeInsetsMake(14, 16, 14, 16);
++    [done.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
++    done.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
++    done.layer.cornerRadius = 12;
++    [done addTarget:self action:@selector(closeGuide) forControlEvents:UIControlEventTouchUpInside];
++    [stack addArrangedSubview:done];
++}
++
++- (void)closeGuide {
++    [self dismissViewControllerAnimated:!UIAccessibilityIsReduceMotionEnabled() completion:nil];
++}
++
++@end
++
++// The caller passes the native host controller, including its pre-game recovery
++// screen. Existing native modals are respected instead of replaced or dismissed.
++static inline void PortContentGuidePresent(UIViewController *presenter, BOOL embeddedBase) {
++    if (!NSThread.isMainThread) {
++        __weak UIViewController *weakPresenter = presenter;
++        dispatch_async(dispatch_get_main_queue(), ^{
++            PortContentGuidePresent(weakPresenter, embeddedBase);
++        });
++        return;
++    }
++    if (!presenter || !presenter.view.window || presenter.presentedViewController ||
++        presenter.isBeingPresented || presenter.isBeingDismissed) return;
++    SCPortContentGuideController *guide = [[SCPortContentGuideController alloc] initWithEmbeddedBase:embeddedBase];
++    UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:guide];
++    navigation.modalPresentationStyle = UIModalPresentationFormSheet;
++    navigation.preferredContentSize = CGSizeMake(620, 740);
++    [presenter presentViewController:navigation animated:!UIAccessibilityIsReduceMotionEnabled() completion:nil];
++}
++
++#endif

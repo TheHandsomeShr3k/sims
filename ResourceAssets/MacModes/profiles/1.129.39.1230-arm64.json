@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "game_version": "1.129.39.1230",
+  "code_version": "1.200.000.721",
+  "bundle_id": "com.ea.mac.thesims4",
+  "main_rel": "Contents/MacOS/The Sims 4",
+  "main_sha256": "8c48af71e1433c297657eaab90a5809b918bc6e4aa6ec21b5924d2cd03e566b3",
+  "arm64_sha256": "d823676080118582d8ad00da60dc702a51d3e8598982c2866b21cb28511e83cd",
+  "text_sha256": "dee9f00879d5ad783de761f685759674b5614a2aff5e07a52526fc400fb0a555",
+  "critical": {
+    "Contents/Info.plist": "398b44ecfbdfe3654fd921cf6d9bb03980109c51e973b9552db7b2e7db69841d",
+    "Contents/Resources/Default.ini": "fdf9d8e0fc03271feabdae499c7c6f6dcb79132d87d9172f733cf9f1c50f9c0b",
+    "Contents/_CodeSignature/CodeResources": "324fd01c13dd5b7c9ff032ba9fa4342014b27f2f0d9f34511d5b74bc54ef248e"
+  },
+  "assets": {
+    "native/mac-original-text.bin": "dee9f00879d5ad783de761f685759674b5614a2aff5e07a52526fc400fb0a555",
+    "native/build/SimsMacLocal.dylib": "7f2f5c44dd53146a37cc74e317cbb6d07142026dceeec9a93a61267f0f84b9a2",
+    "catalog/SimsPackManifest.json": "ac6e6f6202d90a437ae257025e387844e0aff0d39154bf5c888e5f519a6e6f15"
+  },
+  "runtime_verified": false,
+  "online_local_callback_policy": "Original EA initialization, AMP collection selection and explicit disable/revoke retained. Validated local products are measured/imported immediately before each synchronous type2Collection request and old MTX queries; only the local import synchronous downloader post-notification is suppressed.",
+  "collection_adapter": "native-local-products-v3; directCollection preflight bridge. Offline original legacy serializer:113rows/namedtiles observed in1.3. Online original AMP metadata path retained; runtime untested. Offline artwork/detail fix is separate candidate."
+}
