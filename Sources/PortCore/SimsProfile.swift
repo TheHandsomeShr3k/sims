@@ -7,6 +7,24 @@ public enum SimsContentMode: String, CaseIterable, Sendable {
     case filesApp
 }
 
+public enum SimsLocalDisplayName {
+    public static let defaultValue = "Spieler"
+
+    public static func normalized(_ raw: String) throws -> String {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+        guard (1...40).contains(value.unicodeScalars.count), value.utf8.count <= 160,
+              !value.unicodeScalars.contains(where: {
+                  switch $0.properties.generalCategory {
+                  case .control, .format, .surrogate: true
+                  default: false
+                  }
+              }) else {
+            throw PortError.invalid("Der lokale Spielname muss 1–40 Unicode-Zeichen und höchstens 160 UTF-8-Bytes enthalten; Steuer- und Formatzeichen sind nicht erlaubt.")
+        }
+        return value
+    }
+}
+
 public enum SimsPackOrigin: String, Sendable {
     case pinned
     case discovered
@@ -52,6 +70,7 @@ public struct SimsPackInspection: Identifiable, Sendable {
 }
 
 public struct SimsBuildPlan: Sendable {
+    public let localDisplayName: String
     public let contentByteCount: Int64
     public let contentFileCount: Int
     public let minimumFreeBytes: Int64
@@ -302,8 +321,9 @@ extension PortEngine {
     }
 
     public func planSimsBuild(source: SimsSourceInspection, selectedPackIDs: Set<String>,
-                              profile: SimsProfile, contentMode: SimsContentMode = .embedded) throws -> SimsBuildPlan {
-        if contentMode == .filesApp { return try planSimsRuntime(profile: profile) }
+                              profile: SimsProfile, contentMode: SimsContentMode = .embedded,
+                              localDisplayName: String = SimsLocalDisplayName.defaultValue) throws -> SimsBuildPlan {
+        if contentMode == .filesApp { return try planSimsRuntime(profile: profile, localDisplayName: localDisplayName) }
         guard source.compatible, source.issues.isEmpty, source.profileFingerprint == profile.fingerprint,
               source.gameVersion == profile.supportedGameVersion else {
             throw PortError.invalid("Die Installation muss mit diesem Profil erneut geprüft werden.")
@@ -316,16 +336,20 @@ extension PortEngine {
             }
         }
         let files = source.baseFiles + selected.flatMap { source.packFiles[$0] ?? [] }
-        return try simsMakePlan(profile: profile, source: source, selected: selected, files: files, mode: .embedded)
+        return try simsMakePlan(profile: profile, source: source, selected: selected, files: files, mode: .embedded,
+                               localDisplayName: localDisplayName)
     }
 
-    public func planSimsRuntime(profile: SimsProfile) throws -> SimsBuildPlan {
-        try simsMakePlan(profile: profile, source: nil, selected: [], files: [], mode: .filesApp)
+    public func planSimsRuntime(profile: SimsProfile,
+                                localDisplayName: String = SimsLocalDisplayName.defaultValue) throws -> SimsBuildPlan {
+        try simsMakePlan(profile: profile, source: nil, selected: [], files: [], mode: .filesApp,
+                         localDisplayName: localDisplayName)
     }
 }
 
 private func simsMakePlan(profile: SimsProfile, source: SimsSourceInspection?, selected: [String],
-                          files: [SimsCopyItem], mode: SimsContentMode) throws -> SimsBuildPlan {
+                          files: [SimsCopyItem], mode: SimsContentMode, localDisplayName: String) throws -> SimsBuildPlan {
+    let name = try SimsLocalDisplayName.normalized(localDisplayName)
     guard Set(files.map(\.relativeDestination)).count == files.count else {
         throw PortError.invalid("Der Bauplan enthält doppelte Zielpfade.")
     }
@@ -335,7 +359,7 @@ private func simsMakePlan(profile: SimsProfile, source: SimsSourceInspection?, s
     let archiveBound = try simsSum([combined, overhead, 64 * 1_024 * 1_024])
     let minimum = try simsSum([archiveBound, profile.metadata.runtimeUncompressedBytes,
                               profile.runtimeArchiveByteCount, 64 * 1_024 * 1_024])
-    return SimsBuildPlan(contentByteCount: bytes, contentFileCount: files.count,
+    return SimsBuildPlan(localDisplayName: name, contentByteCount: bytes, contentFileCount: files.count,
         minimumFreeBytes: minimum, fullCopyFreeBytes: try simsSum([minimum, bytes]),
         selectedPackIDs: selected, contentMode: mode, profile: profile, source: source, files: files,
         inventoryFingerprint: try simsInventoryFingerprint(profile: profile, mode: mode, files: files,

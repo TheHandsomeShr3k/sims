@@ -56,6 +56,7 @@ final class AppModel {
     var selectedPackIDs: Set<String> = []
     var packSearch = ""
     var profileLoadError: String?
+    var localDisplayName = SimsLocalDisplayName.defaultValue
 
     @ObservationIgnored private var activeOperation: UUID?
     @ObservationIgnored private var operationTask: Task<Void, Never>?
@@ -64,6 +65,7 @@ final class AppModel {
     @ObservationIgnored private var didStart = false
     @ObservationIgnored private let engine = PortEngine()
     @ObservationIgnored var externalOperationIsActive: () -> Bool = { false }
+    @ObservationIgnored var externalDisplayNameIsPending: () -> Bool = { false }
     @ObservationIgnored var onMacSourceInspected: ((URL, URL) -> Void)?
 
     let profiles: [FixProfile] = [
@@ -78,10 +80,10 @@ final class AppModel {
     var isSimsWorkflow: Bool { source?.isDeviceIOS != true }
     var isRuntimeOnly: Bool { isSimsWorkflow && contentMode == .filesApp }
     var canExport: Bool {
-        guard !isBusy, !isPlanning, !externalOperationIsActive() else { return false }
+        guard !isBusy, !isPlanning, !externalOperationIsActive(), !externalDisplayNameIsPending() else { return false }
         if source?.isDeviceIOS == true { return source?.issues.isEmpty == true }
-        if contentMode == .filesApp { return runtimeProfile != nil && simsPlan?.contentMode == .filesApp }
-        return simsSource?.compatible == true && simsPlan?.contentMode == .embedded && runtimeProfile != nil
+        if contentMode == .filesApp { return runtimeProfile != nil && simsPlan?.contentMode == .filesApp && simsPlan?.localDisplayName == localDisplayName }
+        return simsSource?.compatible == true && simsPlan?.contentMode == .embedded && runtimeProfile != nil && simsPlan?.localDisplayName == localDisplayName
     }
     var canChoosePacks: Bool { !isBusy && !externalOperationIsActive() && (isMacSource || source?.isDeviceIOS == true) }
     var canCancel: Bool { isBusy && !isCancelling && operationTask != nil }
@@ -108,10 +110,20 @@ final class AppModel {
         return query.isEmpty ? packRows : packRows.filter { $0.id.localizedCaseInsensitiveContains(query) || $0.name.localizedCaseInsensitiveContains(query) }
     }
     var allValidSelected: Bool { validPackCount > 0 && selectedPackIDs.count == validPackCount }
-    var runtimeVersion: String { runtimeProfile?.runtimeVersion ?? "1.33" }
+    var runtimeVersion: String { runtimeProfile?.runtimeVersion ?? "1.34" }
     var supportedGameVersion: String { runtimeProfile?.supportedGameVersion ?? "1.129.39.1230" }
 
     func byteLabel(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
+
+    func setLocalDisplayName(_ value: String) {
+        guard let normalized = try? SimsLocalDisplayName.normalized(value), normalized != localDisplayName else { return }
+        localDisplayName = normalized
+        planTask?.cancel()
+        planID = UUID()
+        simsPlan = nil
+        lastExport = nil
+        if !isBusy { refreshPlan() }
+    }
 
     func start() {
         guard !didStart else { return }
@@ -183,9 +195,9 @@ final class AppModel {
                     applySimsInspection(inspected)
                     let plan: SimsBuildPlan
                     if contentMode == .filesApp {
-                        plan = try await engine.planSimsRuntime(profile: profile)
+                        plan = try await engine.planSimsRuntime(profile: profile, localDisplayName: localDisplayName)
                     } else {
-                        plan = try await engine.planSimsBuild(source: inspected, selectedPackIDs: selectedPackIDs, profile: profile, contentMode: .embedded)
+                        plan = try await engine.planSimsBuild(source: inspected, selectedPackIDs: selectedPackIDs, profile: profile, contentMode: .embedded, localDisplayName: localDisplayName)
                     }
                     try Task.checkCancellation()
                     guard activeOperation == operation else { return }
@@ -253,9 +265,9 @@ final class AppModel {
                     applySimsInspection(inspected)
                     let plan: SimsBuildPlan
                     if contentMode == .filesApp {
-                        plan = try await engine.planSimsRuntime(profile: profile)
+                        plan = try await engine.planSimsRuntime(profile: profile, localDisplayName: localDisplayName)
                     } else {
-                        plan = try await engine.planSimsBuild(source: inspected, selectedPackIDs: selectedPackIDs, profile: profile, contentMode: .embedded)
+                        plan = try await engine.planSimsBuild(source: inspected, selectedPackIDs: selectedPackIDs, profile: profile, contentMode: .embedded, localDisplayName: localDisplayName)
                     }
                     try Task.checkCancellation()
                     guard activeOperation == operation else { return }
@@ -331,18 +343,19 @@ final class AppModel {
         isPlanning = true
         let selected = selectedPackIDs
         let mode = contentMode
+        let name = localDisplayName
         planTask = Task {
             do {
                 let plan: SimsBuildPlan
                 if mode == .filesApp {
-                    plan = try await engine.planSimsRuntime(profile: runtimeProfile)
+                    plan = try await engine.planSimsRuntime(profile: runtimeProfile, localDisplayName: name)
                 } else if let sourceForPlan {
-                    plan = try await engine.planSimsBuild(source: sourceForPlan, selectedPackIDs: selected, profile: runtimeProfile, contentMode: .embedded)
+                    plan = try await engine.planSimsBuild(source: sourceForPlan, selectedPackIDs: selected, profile: runtimeProfile, contentMode: .embedded, localDisplayName: name)
                 } else {
                     throw PortError.invalid("Für eingebaute Inhalte ist eine passende Mac-Installation erforderlich.")
                 }
                 try Task.checkCancellation()
-                guard planID == id else { return }
+                guard planID == id, localDisplayName == name else { return }
                 simsPlan = plan
             } catch is CancellationError {
                 // The latest selection owns the next plan.
@@ -428,6 +441,9 @@ final class AppModel {
         operationTask = nil
         if errorMessage == nil, let simsSource, let sourceURL {
             onMacSourceInspected?(sourceURL, simsSource.packsRootURL ?? sourceURL.deletingLastPathComponent().appending(path: "The Sims 4 Packs"))
+        }
+        if isSimsWorkflow && simsPlan?.localDisplayName != localDisplayName && runtimeProfile != nil {
+            refreshPlan()
         }
     }
 

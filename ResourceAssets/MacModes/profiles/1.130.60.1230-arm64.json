@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "game_version": "1.130.60.1230",
+  "code_version": "1.200.000.725",
+  "main_rel": "Contents/MacOS/The Sims 4",
+  "main_sha256": "0dd2e32e5b1b2944332956bc2a1fb0009d403d368cfc855f832dd5fbcd1d5014",
+  "critical": {
+    "Contents/Info.plist": "c6f01775298b1d712023dcb3af36db6f687c5ebc93937375126df39a22631652",
+    "Contents/Resources/Default.ini": "4bedeb59f6356cfe82fd8bed9b43178cc5c523cfbb0d3a5964bbc7c287b90c15",
+    "Contents/_CodeSignature/CodeResources": "32573029ccbf7dd304b1cc72a1eb60d567eef86a94522f24d92e9c92993429d8"
+  },
+  "original_resources": {
+    "Contents/Data/Client/UI.package": "f6b105ad6d8e63b10a8cca6d71f955b0afa927b64eef5169c6482ef16eab8ac7"
+  },
+  "assets": {
+    "native/mac-original-text.bin": "2b3daf36bc65b5254ae696c74e9af7b3e1d7e11df550f057ecbadb6ac091c8b3",
+    "native/build/SimsMacLocal.dylib": "099433497c90aaa34b6bee24c91278b377551d5fefb9fad09f5b70651c40c435",
+    "catalog/SimsPackManifest.json": "565cb1fcc8623712a14588617d162273e0f061722287fc5151281f2a7716703c",
+    "artwork/store-offline-artwork-info.gfx": "d31f3fbd6a0a81fea9a00948731e76387a8e29ed36587ef8f404084d10cf70f1",
+    "artwork/store-previous.gfx": "c0496eebababe9547ab29e255225b19904fe2a40a217d58c7e297e22b405e369"
+  },
+  "native_patch_revision": "local-collection-1.130-20261210-v3",
+  "allowed_changes": [
+    "Contents/MacOS/The Sims 4",
+    "Contents/_CodeSignature/CodeResources",
+    "Contents/Frameworks/SimsMacLocal.dylib",
+    "Contents/Resources/SimsPackManifest.json",
+    "Contents/Resources/SimsMacMode.json",
+    "Contents/Data/Client/UI.package"
+  ],
+  "runtime_verified": false,
+  "mode_allowed_changes": {
+    "online-local": [
+      "Contents/MacOS/The Sims 4",
+      "Contents/_CodeSignature/CodeResources",
+      "Contents/Frameworks/SimsMacLocal.dylib",
+      "Contents/Resources/SimsPackManifest.json",
+      "Contents/Resources/SimsMacMode.json"
+    ],
+    "offline-local": [
+      "Contents/MacOS/The Sims 4",
+      "Contents/_CodeSignature/CodeResources",
+      "Contents/Frameworks/SimsMacLocal.dylib",
+      "Contents/Resources/SimsPackManifest.json",
+      "Contents/Resources/SimsMacMode.json",
+      "Contents/Data/Client/UI.package"
+    ]
+  }
+}

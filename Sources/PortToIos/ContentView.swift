@@ -59,7 +59,7 @@ struct ContentView: View {
         case .project: ProjectView(model: model).disabled(macModel.isBusy)
         case .packs: PacksView(model: model).disabled(macModel.isBusy)
         case .fixes: FixesView(model: model)
-        case .export: ExportView(model: model).disabled(macModel.isBusy)
+        case .export: ExportView(model: model, macModel: macModel).disabled(macModel.isBusy)
         }
     }
 
@@ -408,6 +408,7 @@ private struct FixesView: View {
 
 private struct ExportView: View {
     @Bindable var model: AppModel
+    @Bindable var macModel: MacModesModel
 
     var body: some View {
         VStack(spacing: 0) {
@@ -417,6 +418,7 @@ private struct ExportView: View {
                            : L("Verpacke deinen vorhandenen iOS-Build als unsigniertes Archiv.", "Package your existing iOS build as an unsigned archive."))
             VStack(alignment: .leading, spacing: 22) {
                 if model.isSimsWorkflow {
+                    LocalDisplayNameEditor(model: macModel)
                     HStack(alignment: .top, spacing: 14) {
                         ExportModeChoice(title: L("Über die Dateien-App", "Through the Files app"),
                                          detail: L("Kleine Laufzeit ohne Spieldaten. Deine Mac-Spieldaten später kopieren.", "Small runtime without game data. Copy your Mac game data later."),

@@ -16,7 +16,7 @@ import tempfile
 import zipfile
 
 GAME_VERSION = "1.129.39.1230"
-RUNTIME_VERSION = "1.33"
+RUNTIME_VERSION = "1.34"
 INI_HASH = "fdf9d8e0fc03271feabdae499c7c6f6dcb79132d87d9172f733cf9f1c50f9c0b"
 MANIFEST_HASH = "ac6e6f6202d90a437ae257025e387844e0aff0d39154bf5c888e5f519a6e6f15"
 PREVIOUS_SHIM_HASH = "d51fa5eacf10bb652cbb514878a361f7fc91e80797be6a1ab24dbdece2255f63"
@@ -103,7 +103,7 @@ def main():
         shutil.copy2(shim, app / "Frameworks/SimsCompat.dylib")
         info = dict(previous_info)
         info.update(CFBundleShortVersionString=RUNTIME_VERSION, CFBundleVersion=RUNTIME_VERSION,
-                    PortToIosBundledContent=True, PortToIosDynamicPacks=True)
+                    PortToIosBundledContent=True, PortToIosDynamicPacks=True, SimsLocalProfileSeed=True)
         (app / "Info.plist").write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_XML, sort_keys=False))
         data_manifest = dict(schema=1, baseGameVersion=GAME_VERSION, files=base_files)
         (app / "GameData/PortToIosDataManifest.json").write_text(json.dumps(data_manifest, indent=2) + "\n")

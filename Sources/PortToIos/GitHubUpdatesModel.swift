@@ -6,6 +6,7 @@ import PortCore
 
 @MainActor @Observable
 final class GitHubUpdatesModel {
+    private static let defaultRepository = "TheHandsomeShr3k/sims"
     enum Phase: Equatable { case unconfigured, idle, checking, current, unavailable, available, incompatible, downloading, ready, failed }
     var repositoryInput: String
     private(set) var phase: Phase = .unconfigured
@@ -20,8 +21,8 @@ final class GitHubUpdatesModel {
     var blocksQuit: Bool { phase == .downloading }
     var isConfigured: Bool { repository != nil }
     var operationBusy: Bool { operationGuard?() ?? false }
-    var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.4.1" }
-    var currentBuild: Int { (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String).flatMap(Int.init) ?? 5 }
+    var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.4.2" }
+    var currentBuild: Int { (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String).flatMap(Int.init) ?? 6 }
     var availableVersion: String? { staged?.manifest.version ?? candidate?.manifest.version }
     var repositoryLabel: String { repository?.canonical ?? L("Noch nicht verbunden", "Not connected yet") }
     var statusTitle: String {
@@ -40,7 +41,7 @@ final class GitHubUpdatesModel {
     }
     var statusDetail: String {
         switch phase {
-        case .unconfigured: L("Trage später das öffentliche GitHub-Repository für sims. ein. Bis dahin wird nichts abgefragt oder ersetzt.", "Add the public GitHub repository for sims. later. Until then, nothing is checked or replaced.")
+        case .unconfigured: L("Die Update-Quelle ist getrennt. Verbinde ein öffentliches GitHub-Repository, um Updates zu erhalten.", "The update source is disconnected. Connect a public GitHub repository to receive updates.")
         case .idle: L("Die Quelle ist gespeichert. Prüfe jetzt die neueste stabile Gesamtversion.", "The source is saved. Check the latest stable whole-app release.")
         case .checking: L("Nur veröffentlichte stabile Releases aus deiner gewählten Quelle werden berücksichtigt.", "Only published stable releases from your selected source are considered.")
         case .current: L("Die gewählte Quelle bietet keine neuere kompatible Gesamtversion an.", "The selected source offers no newer compatible whole-app release.")
@@ -69,13 +70,20 @@ final class GitHubUpdatesModel {
     }
     init(defaults: UserDefaults = .standard, service: GitHubUpdateService = GitHubUpdateService()) {
         self.defaults = defaults; self.service = service
-        let configured = defaults.string(forKey: "updates.repository") ?? ""
-        repositoryInput = configured
-        repository = try? GitHubRepository(configured)
+        let storedRepository = defaults.string(forKey: "updates.repository")
+        let configured = storedRepository ?? Self.defaultRepository
+        if storedRepository == nil {
+            // Persist the initial source so later launches retain its check interval.
+            defaults.set(configured, forKey: "updates.repository")
+            defaults.removeObject(forKey: "updates.lastChecked")
+        }
+        let selected = try? GitHubRepository(configured)
+        repositoryInput = selected?.webURL.absoluteString ?? configured
+        repository = selected
         automaticChecks = defaults.object(forKey: "updates.checks") == nil ? true : defaults.bool(forKey: "updates.checks")
         automaticDownloads = defaults.object(forKey: "updates.downloads") == nil ? true : defaults.bool(forKey: "updates.downloads")
         installOnQuit = defaults.object(forKey: "updates.installOnQuit") == nil ? true : defaults.bool(forKey: "updates.installOnQuit")
-        lastChecked = defaults.object(forKey: "updates.lastChecked") as? Date
+        lastChecked = storedRepository == nil ? nil : defaults.object(forKey: "updates.lastChecked") as? Date
         phase = repository == nil ? .unconfigured : .idle
     }
     func configureOperationGuard(_ isBusy: @escaping @MainActor () -> Bool) { operationGuard = isBusy }
@@ -95,8 +103,9 @@ final class GitHubUpdatesModel {
         guard !isBusy else { return }
         let text = repositoryInput.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty {
-            repository = nil; defaults.removeObject(forKey: "updates.repository"); candidate = nil; staged = nil
-            defaults.removeObject(forKey: "updates.stagedDirectory"); phase = .unconfigured; errorMessage = nil; return
+            repository = nil; defaults.set("", forKey: "updates.repository"); candidate = nil; staged = nil
+            defaults.removeObject(forKey: "updates.stagedDirectory"); defaults.removeObject(forKey: "updates.lastChecked")
+            lastChecked = nil; phase = .unconfigured; errorMessage = nil; return
         }
         do {
             let selected = try GitHubRepository(text)

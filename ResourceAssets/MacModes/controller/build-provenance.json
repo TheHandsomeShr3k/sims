@@ -13,9 +13,15 @@
   "reproduction": "CPython 3.14.6 python.org framework; Xcode Command Line Tools; run scripts/build-controller.sh. Build dependencies are wheel-hash pinned. Signed binary hashes may vary across toolchain/host versions.",
   "controller_source_sha256": {
     "scripts/binds.py": "1f255e0c38234aaaa10b3eda4c699585e7383d0e17d57be017df66a7d218be08",
+    "scripts/file_transaction.py": "674eacb73e751dfd3016d3b8974a431c4f7a390c60afff9b24a1245aa19d0163",
     "scripts/macho.py": "f4f4e3c6794492ccb23094ebc1f557bb99f77b98042cddbb359cef118629ec68",
+    "scripts/manager130.py": "bddb76c5d049583cbcb6fc813a093909cfa98dd7ca92fba8f2faa8ac8ee8275f",
+    "scripts/measure_catalog.py": "e4d7812019cb4a206726a31ae7ec9d471d5f3714671ab68eb9df52f81a04651c",
+    "scripts/native130_artwork.py": "b852d6b2d6ec7a76915f1396188c233e1f5eb76274643483d3f7593e838b9fc6",
+    "scripts/native130_candidate.py": "f145985efa3b72ef6ec98b308b1d4af74287c625c7fa2d4a3977b81edcb55127",
+    "scripts/native130_reconstruct.py": "b1d1e7e6869eb59f837bf6730ac8f121ca80c386fa89ecf114eb74110681255c",
     "scripts/patch_native.py": "0e5cab48f10e0afffb3a069a9633728d311a5a6ec91801965c1651acc2a3d5ec",
-    "scripts/sims4_modes.py": "5b35cffe10adcf483d7ff44548e24a16b1b4e5acea42bad630edf1bd3f5f681b"
+    "scripts/sims4_modes.py": "660197f4d8d9589d8292985ae3a36afa7f85b98932a55a13b374a6877bbb630c"
   },
   "zstandard_license": {
     "source": "https://raw.githubusercontent.com/facebook/zstd/v1.5.7/LICENSE",

@@ -13,6 +13,14 @@ OUTPUT = ROOT / "build"
 
 
 def mask_functions(text):
+    # Covered independently by test-local-profile-seed.py, including the actual
+    # filesystem publication and preservation of existing profiles.
+    if 'static BOOL sc_profile_seed_bundled(id value)' in text:
+        a = text.index('// Seed only a new local profile.')
+        b = text.index('// Only the main-thread owner stages/publishes', a)
+        text = text[:a] + text[b:]
+    text = text.replace('    sc_profile_seed_bundled(NSBundle.mainBundle.infoDictionary[@"SimsLocalDisplayName"]);\n', '')
+    text = text.replace('Offline v1.34:', 'Offline v1.33:')
     pairs = [
         ("static bool sc_ui_dlc_startup_prepare(void) {", "// Native red/black nodes"),
         ("static BOOL sc_content_health_prepare(void) {", "static NSString *sc_content_health_names(BOOL invalid) {"),

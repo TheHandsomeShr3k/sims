@@ -1,31 +1,33 @@
 # sims. — aktueller Stand
 
-Stand: 9. Dezember 2026. App 0.4.1, Build 5, Laufzeit 1.33. Spielprofil 1.129.39.1230. macOS 14 oder neuer auf Apple Silicon.
+App **0.4.2, Build 6** für macOS 14 oder neuer auf Apple Silicon. Mac-Kompatibilitätsprofile: **1.130.60.1230** und **1.129.39.1230**. Das iOS-Port-Profil mit Laufzeit **1.34** verwendet weiterhin Spielversion **1.129.39.1230**.
 
-## Moduscontroller
+## Name und Offline-Darstellung
 
-Die bisherige Fehlermeldung entstand, weil die installierte lokale Variante ohne ihren früheren Verwaltungsordner als Original geprüft wurde. Der Controller erkennt den ausdrücklich hinterlegten lokalen Build jetzt anhand der Hauptdatei, Versionsdateien, Signaturressourcen, des Helpers, des Katalogs und des Modusmarkers. Die Original-Fingerprintprüfung bleibt unverändert.
+„Name im Spiel“ lässt sich pro Installationsprofil vor dem Mac-Moduswechsel oder dem IPA-/ZIP-Export speichern. Der Mac-Name wird mit der Vorbereitung verbunden; nach einer Änderung muss neu vorbereitet werden. Mac 1.130 übernimmt ihn im Offline-Modus, Online-Modi behalten den EA-Namen. Für Mac 1.129 zeigt die App die noch fehlende Unterstützung dieser Namensübergabe an.
 
-Die Oberfläche zeigt **Online · lokale Packs** mit **Originalsicherung fehlt**. Mit **Originalsicherung auswählen** lässt sich eine vollständige unveränderte Original-App derselben Version prüfen und in eine separate APFS-Sicherung übernehmen. Die ausgewählte Quelle und die installierte App werden beim Import nicht ersetzt. Danach kann die Verwaltung wieder vorbereiten, wechseln und das Original wiederherstellen.
+Neue iOS-Installationen übernehmen den exportierten Anfangsnamen. Ein bereits auf dem Gerät vorhandenes lokales Profil wird nicht überschrieben. Ungespeicherte Eingaben verhindern Vorbereitung und Export mit einem versehentlich alten Namen.
 
-Für die untersuchte Installation wurde keine vollständige Original-Sicherung gefunden. Geprüft wurden die alten Werkzeugordner, Programme, Papierkorb, Dokumente, Downloads, lokal sichtbares iCloud Drive und die eingebundenen Laufwerke. Relevante Archive enthielten keine Mac-Original-App. Time Machine hatte weder lokale Snapshots noch ein konfiguriertes Sicherungsziel. Der Moduswechsel bleibt dort gesperrt. Es wurde kein Spielmodus an der echten Installation geändert. Einzelne vorhandene Programm- oder Textsegmente ersetzen keine vollständige Original-App. Ohne Sicherung ist zunächst eine Reparatur der Installation über EA nötig; eine dabei installierte neuere Spielversion kann ein neues Kompatibilitätsprofil erfordern.
+Die Offline-Sammlung verwendet lokale DLC-Bilder und einen lokalen Dialog für vorhandene Kurzbeschreibungen. Fehlt ein Welcome-Foto, dient das Pack-Icon als Rückfall. Dafür ist kein zusätzlicher Schalter nötig. Dies ersetzt nicht die vollständige Online-Detailseite mit Store-Covern und Screenshots.
 
-## Aktuelle Prüfungen
+## Mac-Spielversion 1.130.60.1230
 
-- **46 Swift-Tests in vier Suiten:** bestanden, einschließlich Port-Export und Update-Installation mit signierter Test-App.
-- **65 Controller-Tests:** bestanden. Temporäre APFS-Spielattrappen decken Erkennung, Original-Import, Änderungen während des Imports, beschädigte Sicherungen, Sperren, Journale und atomaren Wechsel ab. Import → Restore → Validierung wurde ausgeführt; das Original kehrt zurück und der vorherige lokale Zustand bleibt erhalten.
-- **UI-Modellprüfungen in DE und EN:** bestanden. Auswahl einer Sicherung verändert das aktive Installationsprofil nicht; laufende Vorgänge sperren Aktionen, Erfolg und Fehler lösen genau eine neue Statusprüfung aus.
-- **Native Bedienprüfung:** Erkannter Modus, fehlende Sicherung und DE/EN sichtbar bestätigt. Der Auswahldialog arbeitet asynchron; Öffnen und Abbrechen wurden in einer separaten Testinstanz geprüft. Die echte Spielinstallation blieb unverändert.
-- **Gebündelter Controller:** 46 native Laufzeitdateien und Quellcode-Provenienz geprüft. Der erfolgreiche Status wurde in der nativen App bestätigt; die isolierte CLI-Relokationsprüfung kennzeichnet ihre durch die Prozess-Sandbox blockierte Statusabfrage ausdrücklich als ausgelassen.
-- **Datenschutzprüfung:** Keine geprüften persönlichen Pfade oder Schlüsselpräfixe im App-Paket gefunden.
-- Die iOS-Laufzeit wurde für diesen Fix nicht verändert. Ihr bisheriger Prüfstand bleibt **115 Fälle / 3.684 Assertions** mit Sanitizern. Ein Test auf einem echten iOS-Gerät und ein vollständiger Export der rund 84 GB stehen weiterhin aus.
+5 native und 17 UI-Prüfstellen schützen die Integration. Die 113 Produktzuordnungen wurden gegen die neue native Funktion bestätigt. Der gemessene Katalog enthält 113 vollständige Packs und 117 Delta-Packs.
 
-## Weitere Funktionen
+Die Vorbereitung signiert einen temporären APFS-Klon und behält fünf Änderungsdateien für Online oder sechs für Offline. Offline kommt die gezielte Änderung einer Ressource in `UI.package` hinzu; alle anderen 1454 Ressourcen bleiben bytegleich. Die Originaldateien bleiben mit Inodes, Eigentümern und Metadaten wiederherstellbar. Es wird keine vollständige Spielkopie dauerhaft benötigt.
 
-Gemeinsame Sidebar, DE/EN, Mac-Profile, PortToIos mit eingebauten Inhalten oder nachträglichem Dateien-App-Import und GitHub-Updates sind enthalten. Beide iOS-Exportvarianten benötigen kompatible Mac-Spieldaten. Der bisherige Inhaltsprüflauf bestätigt 113 vollständige Packs samt Updates; weitere kompatible Pack-/Delta-Paare werden strukturell erkannt. Unbekannte Engine-Versionen und nicht unterstützte Pack-IDs brauchen ein neues Profil.
+Eine neue Spielversionsnummer löst keinen automatischen Moduswechsel aus. Die App prüft die ausgewählten Dateien und zeigt konkrete Abweichungen. Alte vorbereitete Patchstände verhindern keine neue Vorbereitung; unbekannte oder beschädigte Dateien werden nicht stillschweigend überschrieben.
 
-Die Pakete enthalten die vorbereitete iOS-Laufzeit mit angepassten Spielbinärdateien und bisherigen Spielressourcen sowie originales Mac-Textmaterial für die bestehenden Werkzeuge. Große Grundspiel-/DLC-Datenpakete, Spielstände, persönliche Installationsprofile und private Signierungsschlüssel sind nicht enthalten. Die Mac-App ist ad-hoc signiert und nicht notarisiert.
+## Prüfung und Grenzen
 
-## English
+Online wurden Anwendung, Wiederherstellung und erneute Anwendung mit gültiger Signatur geprüft. Der Start erreichte das Hauptmenü mit 113 gültigen Packs, 113 Produkten und 113 Collection-Einträgen. Der Nutzer bestätigte die Darstellung.
 
-Version 0.4.1 fixes recognition of the supported local Mac installation when its old management state is missing. Importing a complete, verified original app creates a managed backup without changing either input. All 46 Swift tests, 65 controller tests and the DE/EN UI-model checks passed. On the inspected installation, the original backup is absent, so mode switching remains unavailable until a matching original is provided or restored. No live game mode was changed. Runtime 1.33 remains unchanged; a physical iOS device test and full content export remain outstanding.
+Der abschließende Offline-Test mit Revision `local-collection-1.130-20261210-v3` erfolgte über den gebündelten Controller. Er bestätigte 113 gültige Packs ohne ungültigen Eintrag, 113 Produkte und 113 Collection-Einträge ohne Adapterfehler. „Spieler“ war statt des Platzhalters sichtbar, ebenso die DLC-Bilder; der Nutzer bestätigte den Beschreibungstext. EA lief dabei nicht. Die Testprogramme wurden anschließend beendet; Offline blieb aktiv. Der erste Integrationstest hatte einen nicht akzeptierten Marker-Schlüssel aufgedeckt; die gemeinsame Namensvalidierung und ein Regressionstest beheben diese Ursache.
+
+Bestanden: 47 Swift-Tests, Mac-Oberflächenregression auf Deutsch und Englisch, 89 bisherige Python-Controller-/Transaktionstests, 9 Tests des 1.130-Controllers, 5 Rekonstruktions- und 3 Artwork-Tests, 63 Collection- und 13 Profil-/Markerfälle mit ASan/UBSan. Die iOS-Laufzeitprüfungen umfassen 3684 Assertions; der Anfangsname ist zusätzlich mit einem eigenen Test abgesichert. Ein echter Laufzeitexport mit dem Namen „Profiltest“ wurde erstellt und geprüft (49.862.920 Bytes, keine eingebauten Spieldaten). Der verschobene Controller funktioniert ohne Python oder Xcode im Suchpfad; seine 46 nativen Komponenten sind geprüft.
+
+Galerie, Käufe und ein geladener Spielstand wurden nicht getestet. Nicht jedes der 113 Packs wurde einzeln geöffnet. Die iOS-Laufzeit benötigt weiterhin einen Gerätetest und einen vollständigen Exporttest mit Spieldaten. Die Mac-App ist ad-hoc signiert und nicht notarisiert.
+
+## Updates
+
+Neue Installationen verwenden direkt `TheHandsomeShr3k/sims`. Gespeicherte andere Quellen, ausgeschaltete Update-Optionen und ausdrücklich getrennte Verbindungen bleiben erhalten. Ein stabiles Release liefert das vollständige App-ZIP mit `sims-update.json`; ein Quellcode-Push allein aktualisiert keine installierte App. App-Updates ändern weder die aktive Spielinstallation noch Spielstände.

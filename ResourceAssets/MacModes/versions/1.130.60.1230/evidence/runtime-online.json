@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "game_version": "1.130.60.1230",
+  "mode": "online-local",
+  "checked_at": "2026-12-09T22:49:12.906948+00:00",
+  "startup_valid_packs": 113,
+  "startup_invalid_packs": 0,
+  "products": 113,
+  "database_rows": 113,
+  "collection_owned": 113,
+  "adapter_reason": 0,
+  "readiness": 0,
+  "imports": 1,
+  "verified": 1,
+  "optional_offers": 112,
+  "main_menu_visible": true,
+  "user_confirmed_visual_result": true,
+  "gallery_tested": false,
+  "save_loaded": false
+}

@@ -39,6 +39,10 @@ class Transactions(unittest.TestCase):
         os.utime(self.app/'Contents/MacOS/The Sims 4',ns=(1700000000000000000,1700000000123456789))
         self.manager=sm.Manager(self.app,self.tmp/'manager');self.manager.initialize()
         self.stack=contextlib.ExitStack();self.stack.enter_context(patch.object(sm,'emit',lambda *a,**k:None))
+        # Version selection precedes Manager construction: every CLI invocation
+        # must inspect this fixture even when the constructor is mocked below.
+        self.stack.enter_context(patch.object(sm,'DEFAULT_APP',self.app))
+        self.stack.enter_context(patch.object(sm,'DEFAULT_STATE',self.manager.directory))
         self.idle=self.stack.enter_context(patch.object(sm,'processes',return_value=[]))
         self.manager.profile=dict(self.manager.profile)
         self.manager.profile['main_sha256']=sm.file_digest(self.app/self.manager.profile['main_rel'])

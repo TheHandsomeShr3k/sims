@@ -50,9 +50,11 @@ struct PortToIosApp: App {
         guard !connected else { return }
         connected = true
         model.externalOperationIsActive = { macModel.isBusy || updates.blocksQuit }
+        model.externalDisplayNameIsPending = { macModel.hasUnsavedDisplayName }
         macModel.externalOperationIsActive = { model.isBusy || model.isPlanning || updates.blocksQuit }
         updates.configureOperationGuard { model.isBusy || model.isPlanning || macModel.isBusy }
         macModel.onProfileChanged = { app, packs in
+            model.setLocalDisplayName(macModel.localDisplayName)
             guard FileManager.default.fileExists(atPath: app.path) else { return }
             guard model.sourceURL != app || model.packsURL != packs else { return }
             model.inspect(app, packsRootOverride: packs)

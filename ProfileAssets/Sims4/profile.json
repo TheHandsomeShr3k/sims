@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "supportedGameVersion": "1.129.39.1230",
-  "runtimeVersion": "1.33",
+  "runtimeVersion": "1.34",
   "defaultINIHash": "fdf9d8e0fc03271feabdae499c7c6f6dcb79132d87d9172f733cf9f1c50f9c0b",
   "macExecutableSHA256": [
     "8c48af71e1433c297657eaab90a5809b918bc6e4aa6ec21b5924d2cd03e566b3",
     "d823676080118582d8ad00da60dc702a51d3e8598982c2866b21cb28511e83cd",
     "6c04fcecc3c0b6afce50e8b034391f31e41e98a10b1affdde138ed70a8a0aa79"
   ],
-  "runtimeArchiveSHA256": "796f4adf9740dd58afd63ca228dce3e59f253c7fe082d81f00baaf8256e822f1",
+  "runtimeArchiveSHA256": "d0876caa3313f64b5c9d6c457db352060230b5c5010f255b89c4aa44a0d17a51",
   "manifestSHA256": "ac6e6f6202d90a437ae257025e387844e0aff0d39154bf5c888e5f519a6e6f15",
-  "runtimeUncompressedBytes": 165733063,
+  "runtimeUncompressedBytes": 165749689,
   "baseDataFiles": [
     {
       "path": "Client/ClientDeltaBuild0.package",

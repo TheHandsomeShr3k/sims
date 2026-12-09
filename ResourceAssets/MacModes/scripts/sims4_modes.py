@@ -23,6 +23,7 @@ import unicodedata
 import uuid
 sys.dont_write_bytecode=True  # Runtime imports must not mutate the signed GUI bundle.
 from patch_native import patch, NATIVE_PATCH_REVISION
+from manager130 import Manager130, SUBDIRECTORY as VERSION130_STATE
 
 ROOT=Path(sys.executable).resolve().parents[1] if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[1]
 DEFAULT_APP=Path('/Applications/EA Games/The Sims 4.app')
@@ -833,27 +834,49 @@ def main():
     for command in ('status','prepare','apply','restore','recover','validate','adopt-original','timing-add','timing-list'):
         p=subs.add_parser(command);p.add_argument('--json',action='store_true',default=argparse.SUPPRESS)
         if command in ('prepare','apply','timing-add'):p.add_argument('--mode',choices=MODES,required=True)
+        if command in ('prepare','apply'):p.add_argument('--display-name')
         if command=='adopt-original':p.add_argument('--original-app',type=Path,required=True)
         if command=='timing-add':
             p.add_argument('--stage',choices=('menu','save'),required=True);p.add_argument('--seconds',type=float,required=True);p.add_argument('--notes',default='')
     args=parser.parse_args();JSON_OUTPUT=args.json
     try:
-        manager=Manager(args.app,args.state_dir,args.packs_dir)
+        version130=read_json(ROOT/'profiles/1.130.60.1230-arm64.json')
+        selected130=(Path(args.state_dir)/VERSION130_STATE).exists()
+        if not selected130 and version130:
+            app=Path(args.app)
+            for relative,wanted in ((version130['main_rel'],version130['main_sha256']),
+                                    ('Contents/Resources/Default.ini',version130['critical']['Contents/Resources/Default.ini'])):
+                try:
+                    if file_digest(app/relative)==wanted:
+                        selected130=True;break
+                except (FileNotFoundError,OSError):
+                    pass
+        manager=Manager130(args.app,args.state_dir,args.packs_dir,sys.modules[__name__]) if selected130 else Manager(args.app,args.state_dir,args.packs_dir)
         if args.command=='status':result=manager.status()
         elif args.command=='timing-list':result={'ok':True,'timings':manager.timings()}
         elif args.command=='validate':
-            with manager.read_locked():result=manager.validate()
+            if selected130:result=manager.validate()
+            else:
+                with manager.read_locked():result=manager.validate()
         elif args.command=='timing-add':
-            manager.validate_timing(args.mode,args.stage,args.seconds,args.notes)
-            with manager.state_locked():result=manager.timing_add(args.mode,args.stage,args.seconds,args.notes)
+            if selected130:
+                with manager.locked(False):result=manager.timing_add(args.mode,args.stage,args.seconds,args.notes)
+            else:
+                manager.validate_timing(args.mode,args.stage,args.seconds,args.notes)
+                with manager.state_locked():result=manager.timing_add(args.mode,args.stage,args.seconds,args.notes)
         else:
             if args.command=='adopt-original':
+                if selected130:raise Refused('1.130 unterstützt keinen Import einer fremden Originalsicherung')
                 # Reject an unsuitable source before creating any manager files.
                 manager.adoption_source(args.original_app)
             if args.command in ('prepare','apply','restore','recover'):
                 manager.require_preflight(local=args.command in ('prepare','apply') and args.mode!='online-original')
-            with manager.locked():
-                if args.command in ('prepare','apply'):result=getattr(manager,args.command)(args.mode)
+            with manager.locked(local=args.command in ('prepare','apply') and args.mode!='online-original') if selected130 else manager.locked():
+                if args.command in ('prepare','apply'):
+                    if selected130:result=getattr(manager,args.command)(args.mode,args.display_name if args.display_name is not None else 'Spieler')
+                    else:
+                        if args.display_name is not None:raise Refused('1.129 unterstützt keinen benutzerdefinierten lokalen Spielnamen')
+                        result=getattr(manager,args.command)(args.mode)
                 elif args.command=='adopt-original':result=manager.adopt_original(args.original_app)
                 else:result=getattr(manager,args.command)()
         emit('result',**result)

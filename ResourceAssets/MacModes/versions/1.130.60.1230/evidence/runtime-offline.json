@@ -1,0 +1,30 @@
+{
+  "mode": "offline-local",
+  "game_version": "1.130.60.1230",
+  "native_patch_revision": "local-collection-1.130-20261210-v3",
+  "controller_frozen": true,
+  "main_menu_observed": true,
+  "display_name_observed": "Spieler",
+  "artwork_observed": true,
+  "description_user_confirmed": true,
+  "description_directly_observed_by_agent": false,
+  "validated_packs": 113,
+  "invalid_packs": 0,
+  "products": 113,
+  "database_entries": 113,
+  "collection_owned": 113,
+  "optional_offer_rows": 0,
+  "adapter_reason": 0,
+  "ea_processes_observed": [],
+  "save_loaded_for_test": false,
+  "gallery_tested": false,
+  "all_packs_individually_opened": false,
+  "exit_code": -15,
+  "test_process_terminated_after_review": true,
+  "earlier_reported_issues": [
+    "CSM_PersonaName placeholder visible",
+    "DLC artwork and descriptions absent; user reported"
+  ],
+  "earlier_issues_resolved": true,
+  "initial_integration_regression": "display_name not accepted by catalog marker schema; fixed with shared validator and actual setup-path regression tests"
+}

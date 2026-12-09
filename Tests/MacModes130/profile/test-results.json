@@ -1,0 +1,60 @@
+{
+  "local_only": true,
+  "target_game_executed": false,
+  "ASan_UBSan": true,
+  "pinned_image_sha256": "207e352646e459c6b0b32e5215e750e09df7786f6ad9283fe96392718efb0caa",
+  "cases": [
+    {
+      "case": "names",
+      "result": "PASS"
+    },
+    {
+      "case": "offline",
+      "result": "PASS"
+    },
+    {
+      "case": "legacy",
+      "result": "PASS"
+    },
+    {
+      "case": "online",
+      "result": "PASS"
+    },
+    {
+      "case": "invalid-name",
+      "result": "PASS"
+    },
+    {
+      "case": "online-with-name",
+      "result": "PASS"
+    },
+    {
+      "case": "unknown-field",
+      "result": "PASS"
+    },
+    {
+      "case": "bad-root",
+      "result": "PASS"
+    },
+    {
+      "case": "wrong-uuid",
+      "result": "PASS"
+    },
+    {
+      "case": "wrong-patch",
+      "result": "PASS"
+    },
+    {
+      "case": "wrong-vtable",
+      "result": "PASS"
+    },
+    {
+      "case": "wrong-callsite",
+      "result": "PASS"
+    },
+    {
+      "case": "wrong-sdk",
+      "result": "PASS"
+    }
+  ]
+}

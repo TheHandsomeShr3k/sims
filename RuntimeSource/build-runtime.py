@@ -32,14 +32,14 @@ def main():
     log = build.stdout + build.stderr
     (output / "build-output.log").write_text(log)
     report = {
-        "version": "1.33", "base_version": "1.32",
+        "version": "1.34", "base_version": "1.33",
         "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "source_sha256": sha(source / "SimsCompat.m"),
         "content_root_header_sha256": sha(source / "PortContentRoot.h"),
         "headers_sha256": {name:sha(source / name) for name in ["PortContentRoot.h","PortContentNamespace.h","PortDataValidation.h","PortContentGuide.h","PortPackDiscovery.h","PortPackCatalog.h"]},
         "command": command, "exit_code": build.returncode,
         "warnings": log.count("warning:"), "device_tested": False,
-        "scope": "Per-pack bundled/external descriptor validation and atomic generated full/Delta namespaces; complete base Data manifest readiness gate; persistent UIKit import tutorial. Native-supported unlisted packs receive structural/version discovery; pinned complete packs remain exact. Unknown IDs block with profile-update guidance. Existing native publisher, authentication and health-reference schema retained."
+        "scope": "Initial local display name from the build's SimsLocalDisplayName metadata; existing on-device profiles are preserved. Existing content validation, native publishers, authentication and health-reference schema retained."
     }
     if build.returncode == 0:
         validation = subprocess.run(["xcrun", "dyld_info", "-validate_only", str(library)],

@@ -23,6 +23,8 @@ struct MacModesView: View {
                 }
                 .simsPanel()
 
+                LocalDisplayNameEditor(model: model)
+
                 MacMissingOriginalNotice(model: model)
 
                 ForEach(MacGameMode.allCases) { mode in
@@ -76,6 +78,53 @@ struct MacModesView: View {
             .padding(.horizontal, 28).padding(.bottom, 28)
         }
         .foregroundStyle(SimsTheme.ink)
+    }
+}
+
+struct LocalDisplayNameEditor: View {
+    @Bindable var model: MacModesModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L("Name im Spiel", "In-game name")).font(SimsTheme.font(16, weight: 800))
+            HStack(spacing: 12) {
+                TextField(L("Name im Spiel", "In-game name"), text: $model.localDisplayNameDraft)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel(L("Name im Spiel", "In-game name"))
+                    .onSubmit { save() }
+                Button(L("Namen speichern", "Save name"), action: save)
+                    .buttonStyle(SimsButtonStyle())
+                    .disabled(!model.canEditProfiles || !model.hasUnsavedDisplayName || !model.isValidDisplayNameDraft)
+            }
+            Text(L("Für den Offline-Modus und neue iOS-Exporte. Online verwendet Sims weiterhin deinen EA-Kontonamen.",
+                   "For offline mode and new iOS exports. Online play continues to use your EA account name."))
+                .font(SimsTheme.font(12, weight: 500)).foregroundStyle(SimsTheme.muted)
+            if model.hasUnsavedDisplayName {
+                Text(model.isValidDisplayNameDraft
+                     ? L("Speichere den Namen vor dem Vorbereiten oder Exportieren.", "Save the name before preparing or exporting.")
+                     : L("Verwende 1–40 Zeichen ohne Steuer- oder Formatzeichen.",
+                         "Use 1–40 characters without control or format characters."))
+                    .font(SimsTheme.font(12, weight: 500)).foregroundStyle(SimsTheme.warning)
+            }
+            if model.supportedVersion == "1.129.39.1230" {
+                Text(L("Diese Mac-Spielversion kann den gewählten Namen im Offline-Modus noch nicht anwenden. Neue iOS-Exporte übernehmen ihn.",
+                       "This Mac game version cannot apply the chosen name in offline mode yet. New iOS exports use it."))
+                    .font(SimsTheme.font(12, weight: 500)).foregroundStyle(SimsTheme.muted)
+            }
+            if let active = model.activeLocalDisplayName {
+                Text(L("Aktiv im Offline-Spiel: \(active)", "Active offline name: \(active)"))
+                    .font(SimsTheme.font(12, weight: 500)).foregroundStyle(SimsTheme.green)
+            }
+            if let error = model.profileError {
+                Text(LT(error)).font(SimsTheme.font(12, weight: 500)).foregroundStyle(SimsTheme.warning)
+            }
+        }
+        .simsPanel(padding: 20)
+    }
+
+    private func save() {
+        guard model.canEditProfiles, model.hasUnsavedDisplayName, model.isValidDisplayNameDraft else { return }
+        model.saveLocalDisplayName(model.localDisplayNameDraft)
     }
 }
 
@@ -314,6 +363,7 @@ private struct MacProfileEditor: View {
             Text(L("Installationsprofil", "Installation profile")).font(SimsTheme.font(25, weight: 700))
             Form {
                 TextField(L("Profilname", "Profile name"), text: $draft.name)
+                TextField(L("Name im Spiel", "In-game name"), text: $draft.localDisplayName)
                 pathField(L("Spiel-App", "Game application"), path: draft.appPath, kind: .app)
                 pathField(L("Packs-Ordner", "Packs folder"), path: draft.packsPath, kind: .packs)
                 pathField(L("Sicherungsordner", "Backup folder"), path: draft.statePath, kind: .state)

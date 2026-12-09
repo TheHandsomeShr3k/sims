@@ -41,7 +41,7 @@ struct GitHubUpdatesView: View {
                     HStack(spacing: 12) {
                         TextField("https://github.com/owner/repo", text: $model.repositoryInput).textFieldStyle(.roundedBorder).disabled(model.isBusy)
                             .accessibilityLabel(L("GitHub-Repository für Updates", "GitHub repository for updates"))
-                        Button(L("Verbinden", "Connect")) { model.saveRepository() }.buttonStyle(SimsButtonStyle()).disabled(model.isBusy)
+                        Button(L("Quelle speichern", "Save source")) { model.saveRepository() }.buttonStyle(SimsButtonStyle()).disabled(model.isBusy)
                     }
                     Text(L("Aktuell: ", "Current: ") + model.repositoryLabel).font(SimsTheme.font(13)).foregroundStyle(SimsTheme.muted)
                     Text(L("Keine Anmeldung, E-Mail oder API-Schlüssel. Private Repositories werden hier nicht verwendet. Mit leerer Adresse lässt sich die Quelle entfernen.", "No sign-in, email or API keys. Private repositories are not used here. Clear the address to disconnect the source.")).font(SimsTheme.font(14)).foregroundStyle(SimsTheme.muted)

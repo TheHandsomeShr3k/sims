@@ -1,0 +1,266 @@
+{
+  "local_only": true,
+  "target_game_executed": false,
+  "device_access": false,
+  "ASan_UBSan": true,
+  "compiler_requires_fexceptions": true,
+  "case_count": 63,
+  "results": [
+    {
+      "case": "collection-first",
+      "result": "PASS collection-first imports=1 collection_calls=1 original_request=1234"
+    },
+    {
+      "case": "collection-empty-offers",
+      "result": "PASS collection-empty-offers imports=1 collection_calls=1 original_request=1234"
+    },
+    {
+      "case": "collection-server-refresh",
+      "result": "PASS collection-server-refresh imports=2 collection_calls=3 original_request=3456"
+    },
+    {
+      "case": "collection-missing-catalog",
+      "result": "PASS collection-missing-catalog imports=0 collection_calls=1 original_request=1234"
+    },
+    {
+      "case": "collection-reentrant",
+      "result": "PASS collection-reentrant imports=1 collection_calls=2 original_request=1234"
+    },
+    {
+      "case": "collection-stronger-record",
+      "result": "PASS collection-stronger-record imports=0 collection_calls=1 original_request=1234"
+    },
+    {
+      "case": "bad-collection-callback",
+      "result": "PASS rejected ABI"
+    },
+    {
+      "case": "bad-collection-dispatch",
+      "result": "PASS rejected ABI"
+    },
+    {
+      "case": "valid",
+      "result": "PASS valid imports=1 verified=1 suppressed=1 reads=5654 loads=0 local_rows=113"
+    },
+    {
+      "case": "old-ready-byte-only",
+      "result": "PASS old-ready-byte-only imports=1 verified=1 suppressed=1 reads=3517 loads=1 local_rows=113"
+    },
+    {
+      "case": "ready-bit-with-other-bits",
+      "result": "PASS ready-bit-with-other-bits imports=1 verified=1 suppressed=1 reads=3508 loads=0 local_rows=113"
+    },
+    {
+      "case": "empty",
+      "result": "PASS empty imports=0 verified=0 suppressed=0 reads=0 loads=0 local_rows=113"
+    },
+    {
+      "case": "duplicate",
+      "result": "PASS duplicate imports=0 verified=0 suppressed=0 reads=0 loads=0 local_rows=113"
+    },
+    {
+      "case": "unknown-enum",
+      "result": "PASS unknown-enum imports=0 verified=0 suppressed=0 reads=0 loads=0 local_rows=113"
+    },
+    {
+      "case": "bad-code",
+      "result": "PASS rejected ABI"
+    },
+    {
+      "case": "bad-mtx-constructor-tail",
+      "result": "PASS rejected ABI"
+    },
+    {
+      "case": "bad-view-loader-tail",
+      "result": "PASS rejected ABI"
+    },
+    {
+      "case": "bad-uuid",
+      "result": "PASS rejected ABI"
+    },
+    {
+      "case": "no-catalog",
+      "result": "PASS no-catalog imports=0 verified=0 suppressed=0 reads=1 loads=0 local_rows=113"
+    },
+    {
+      "case": "no-mtx",
+      "result": "PASS no-mtx imports=0 verified=0 suppressed=0 reads=2 loads=0 local_rows=113"
+    },
+    {
+      "case": "no-db",
+      "result": "PASS no-db imports=0 verified=0 suppressed=0 reads=3 loads=0 local_rows=113"
+    },
+    {
+      "case": "default-key-missing",
+      "result": "PASS default-key-missing imports=0 verified=0 suppressed=0 reads=4 loads=0 local_rows=113"
+    },
+    {
+      "case": "unloaded",
+      "result": "PASS unloaded imports=1 verified=1 suppressed=1 reads=7809 loads=1 local_rows=113"
+    },
+    {
+      "case": "wrong-vptr",
+      "result": "PASS wrong-vptr imports=0 verified=0 suppressed=0 reads=8 loads=0 local_rows=113"
+    },
+    {
+      "case": "missing-product",
+      "result": "PASS missing-product imports=0 verified=0 suppressed=0 reads=352 loads=0 local_rows=113"
+    },
+    {
+      "case": "wrong-pack",
+      "result": "PASS wrong-pack imports=0 verified=0 suppressed=0 reads=1362 loads=0 local_rows=113"
+    },
+    {
+      "case": "cycle",
+      "result": "PASS cycle imports=0 verified=0 suppressed=0 reads=542 loads=0 local_rows=113"
+    },
+    {
+      "case": "already-owned",
+      "result": "PASS already-owned imports=0 verified=0 suppressed=0 reads=2146 loads=0 local_rows=113"
+    },
+    {
+      "case": "reentrant",
+      "result": "PASS reentrant imports=1 verified=1 suppressed=1 reads=3508 loads=0 local_rows=113"
+    },
+    {
+      "case": "tls-other-thread",
+      "result": "PASS tls-other-thread imports=1 verified=1 suppressed=1 reads=3508 loads=0 local_rows=113"
+    },
+    {
+      "case": "missing-alias",
+      "result": "PASS missing-alias imports=1 verified=0 suppressed=0 reads=1362 loads=0 local_rows=113"
+    },
+    {
+      "case": "replace-catalog",
+      "result": "PASS replace-catalog imports=1 verified=0 suppressed=1 reads=1363 loads=0 local_rows=113"
+    },
+    {
+      "case": "not-owned",
+      "result": "PASS not-owned imports=1 verified=0 suppressed=1 reads=2724 loads=0 local_rows=113"
+    },
+    {
+      "case": "local-not-owned",
+      "result": "PASS local-not-owned imports=1 verified=0 suppressed=1 reads=3508 loads=0 local_rows=113"
+    },
+    {
+      "case": "missing-display",
+      "result": "PASS missing-display imports=0 verified=0 suppressed=0 reads=1361 loads=0 local_rows=113"
+    },
+    {
+      "case": "bad-string",
+      "result": "PASS bad-string imports=0 verified=0 suppressed=0 reads=360 loads=0 local_rows=113"
+    },
+    {
+      "case": "duplicate-display",
+      "result": "PASS duplicate-display imports=0 verified=0 suppressed=0 reads=18 loads=0 local_rows=113"
+    },
+    {
+      "case": "stronger-expired",
+      "result": "PASS stronger-expired imports=0 verified=0 suppressed=0 reads=4292 loads=0 local_rows=113"
+    },
+    {
+      "case": "former-base-vptr",
+      "result": "PASS former-base-vptr imports=0 verified=0 suppressed=0 reads=8 loads=0 local_rows=113"
+    },
+    {
+      "case": "invalid-vector",
+      "result": "PASS invalid-vector imports=0 verified=0 suppressed=0 reads=8 loads=0 local_rows=113"
+    },
+    {
+      "case": "unreadable-locale",
+      "result": "PASS unreadable-locale imports=0 verified=0 suppressed=0 reads=8 loads=0 local_rows=113"
+    },
+    {
+      "case": "load-false",
+      "result": "PASS load-false imports=0 verified=0 suppressed=0 reads=9 loads=1 local_rows=113"
+    },
+    {
+      "case": "load-still-unloaded",
+      "result": "PASS load-still-unloaded imports=0 verified=0 suppressed=0 reads=18 loads=1 local_rows=113"
+    },
+    {
+      "case": "load-replaced-catalog",
+      "result": "PASS load-replaced-catalog imports=0 verified=0 suppressed=0 reads=10 loads=1 local_rows=113"
+    },
+    {
+      "case": "load-replaced-mtx",
+      "result": "PASS load-replaced-mtx imports=0 verified=0 suppressed=0 reads=11 loads=1 local_rows=113"
+    },
+    {
+      "case": "load-replaced-db",
+      "result": "PASS load-replaced-db imports=0 verified=0 suppressed=0 reads=14 loads=1 local_rows=113"
+    },
+    {
+      "case": "load-reentrant",
+      "result": "PASS load-reentrant imports=1 verified=1 suppressed=1 reads=3517 loads=1 local_rows=113"
+    },
+    {
+      "case": "empty-offers",
+      "result": "PASS empty-offers imports=1 verified=1 suppressed=1 reads=4637 loads=0 local_rows=113"
+    },
+    {
+      "case": "empty-offers-unloaded",
+      "result": "PASS empty-offers-unloaded imports=1 verified=1 suppressed=1 reads=4646 loads=1 local_rows=113"
+    },
+    {
+      "case": "empty-offers-already-owned",
+      "result": "PASS empty-offers-already-owned imports=0 verified=0 suppressed=0 reads=1807 loads=0 local_rows=113"
+    },
+    {
+      "case": "allocated-empty-offers",
+      "result": "PASS allocated-empty-offers imports=1 verified=1 suppressed=1 reads=4637 loads=0 local_rows=113"
+    },
+    {
+      "case": "partial-offers",
+      "result": "PASS partial-offers imports=1 verified=1 suppressed=1 reads=4700 loads=0 local_rows=113"
+    },
+    {
+      "case": "selected-subset",
+      "result": "PASS selected-subset imports=1 verified=1 suppressed=1 reads=761 loads=0 local_rows=113"
+    },
+    {
+      "case": "null-begin-nonnull-end",
+      "result": "PASS null-begin-nonnull-end imports=0 verified=0 suppressed=0 reads=8 loads=0 local_rows=113"
+    },
+    {
+      "case": "invalid-capacity",
+      "result": "PASS invalid-capacity imports=0 verified=0 suppressed=0 reads=8 loads=0 local_rows=113"
+    },
+    {
+      "case": "foreign-cxx-unwind-clears-TLS-and-busy-retry",
+      "result": "PASS"
+    },
+    {
+      "case": "loader-foreign-cxx-unwind-cleanup-retry",
+      "result": "PASS"
+    },
+    {
+      "case": "loader-production-ObjectiveC-ARC-foreign-unwind-cleanup-retry",
+      "result": "PASS"
+    },
+    {
+      "case": "production-ObjectiveC-ARC-foreign-unwind-cleanup-retry",
+      "result": "PASS"
+    },
+    {
+      "case": "collection-import-unwind-test_ui_unwind",
+      "result": "PASS"
+    },
+    {
+      "case": "collection-import-unwind-test_ui_objc_unwind",
+      "result": "PASS"
+    },
+    {
+      "case": "collection-query-unwind-test_ui_unwind",
+      "result": "PASS"
+    },
+    {
+      "case": "collection-query-unwind-test_ui_objc_unwind",
+      "result": "PASS"
+    }
+  ],
+  "files_sha256": {
+    "SCUIEntitlementAdapter.inc": "9f9532ee928106be3b7acd1312a9b733e725887a3fa07b436d52fe397178d369",
+    "SCUIEntitlementGuards.inc": "04d861d52cc5e85b7525ce82865bcf2577f5e54f93a4d0131f97a06ee1d29cbb"
+  }
+}

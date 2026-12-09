@@ -166,7 +166,8 @@ struct SimsBuildTests {
         try FileManager.default.removeItem(at: fixture.packs)
         let engine = PortEngine()
         let profile = try await engine.loadSimsProfile(at: fixture.profile)
-        let plan = try await engine.planSimsRuntime(profile: profile)
+        let plan = try await engine.planSimsRuntime(profile: profile, localDisplayName: " Profiltest ")
+        #expect(plan.localDisplayName == "Profiltest")
         #expect(plan.contentFileCount == 0)
         #expect(plan.contentByteCount == 0)
         #expect(plan.selectedPackIDs.isEmpty)
@@ -177,8 +178,19 @@ struct SimsBuildTests {
         #expect(receipt.contentFileCount == 0)
         #expect(!FileManager.default.fileExists(atPath: app.appending(path: "GameData/Content").path))
         #expect(try fixture.info(app)["PortToIosBundledContent"] as? Bool == false)
+        #expect(try fixture.info(app)["SimsLocalDisplayName"] as? String == "Profiltest")
         #expect(try Data(contentsOf: app.appending(path: "GameData/SimsPackManifest.json")) == Data(contentsOf: fixture.profile.appending(path: "SimsPackManifest.json")))
         #expect(try fixture.stageDirectories().isEmpty)
+    }
+
+    @Test("Local display names trim, normalize and reject controls and oversized inputs")
+    func localDisplayNameValidation() throws {
+        #expect(try SimsLocalDisplayName.normalized("  e\u{301}  ") == "é")
+        #expect(try SimsLocalDisplayName.normalized(String(repeating: "😀", count: 40)).unicodeScalars.count == 40)
+        #expect(throws: PortError.self) { try SimsLocalDisplayName.normalized(" ") }
+        #expect(throws: PortError.self) { try SimsLocalDisplayName.normalized(String(repeating: "😀", count: 41)) }
+        #expect(throws: PortError.self) { try SimsLocalDisplayName.normalized("A\u{200B}B") }
+        #expect(throws: PortError.self) { try SimsLocalDisplayName.normalized("A\nB") }
     }
 
     @Test("Invalid sources and incomplete selected packs are rejected")
@@ -301,7 +313,8 @@ private struct SimsFixture {
         try write(manifestData, runtime.appending(path: "GameData/SimsPackManifest.json"))
         let info: [String: Any] = ["CFBundleExecutable": "Fixture", "CFBundleIdentifier": "com.ea.sims4.ipadport",
             "CFBundleName": "The Sims 4", "CFBundleShortVersionString": "1.31", "CFBundleSupportedPlatforms": ["iPhoneOS"],
-            "PortToIosBundledContent": true, "PortToIosDynamicPacks": true]
+            "PortToIosBundledContent": true, "PortToIosDynamicPacks": true,
+            "SimsLocalProfileSeed": true]
         try write(PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0), runtime.appending(path: "Info.plist"))
         let cSource = root.appending(path: "fixture.c")
         try write(Data("int main(void) { return 0; }\n".utf8), cSource)

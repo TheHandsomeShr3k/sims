@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import PortCore
 
 enum MacGameMode: String, CaseIterable, Identifiable, Sendable {
     case offlineLocal = "offline-local"
@@ -33,6 +34,7 @@ enum MacGameMode: String, CaseIterable, Identifiable, Sendable {
 @MainActor @Observable
 final class MacModesModel {
     var selectedMode: MacGameMode = .offlineLocal
+    var localDisplayNameDraft = SimsLocalDisplayName.defaultValue
     private(set) var isBusy = false
     private(set) var hasStatus = false
     private(set) var operationFailed = false
@@ -68,6 +70,12 @@ final class MacModesModel {
     var selectedPacksURL: URL { URL(fileURLWithPath: selectedProfile?.packsPath ?? InstallationProfile.defaultPacks(for: selectedMacAppURL.path)) }
     var profiles: [InstallationProfile] { profileStore?.profiles ?? [] }
     var currentProfileName: String { selectedProfile?.name ?? L("Kein Profil", "No profile") }
+    var localDisplayName: String { selectedProfile?.localDisplayName ?? SimsLocalDisplayName.defaultValue }
+    var hasUnsavedDisplayName: Bool { localDisplayNameDraft != localDisplayName }
+    var isValidDisplayNameDraft: Bool { (try? SimsLocalDisplayName.normalized(localDisplayNameDraft)) != nil }
+    var supportsMacLocalDisplayName: Bool { supportedVersion == "1.130.60.1230" }
+    var activeLocalDisplayName: String? { snapshot["active_display_name"] as? String }
+    var preparedLocalDisplayName: String? { (snapshot["prepared_display_names"] as? [String: String])?[MacGameMode.offlineLocal.rawValue] }
     var blocksQuit: Bool { isBusy }
     var outcome: String { L(outcomeDE, outcomeEN) }
     var displayedProgress: String { LT(progressMessage) }
@@ -89,8 +97,11 @@ final class MacModesModel {
     var preflightErrors: [String] { (snapshot["preflight_errors"] as? [String] ?? []).map(LT) }
     var canEditProfiles: Bool { !isBusy && !externalOperationIsActive() && profileStore != nil }
     var canRefresh: Bool { !isBusy && !externalOperationIsActive() && selectedProfile != nil && controllerURL != nil }
-    var canPrepare: Bool { gate.canPrepare(selectedMode.rawValue) }
-    var canApply: Bool { gate.canApply(selectedMode.rawValue) }
+    var canPrepare: Bool { !hasUnsavedDisplayName && gate.canPrepare(selectedMode.rawValue) }
+    var canApply: Bool {
+        !hasUnsavedDisplayName && gate.canApply(selectedMode.rawValue) &&
+            (selectedMode != .offlineLocal || !supportsMacLocalDisplayName || preparedLocalDisplayName == localDisplayName)
+    }
     var canRestore: Bool { gate.canRestore }
     var canRecover: Bool { gate.canRecover }
     var hasUnmanagedLocalMode: Bool { hasStatus && snapshot["state_health"] as? String == "unmanaged-local" }
@@ -112,7 +123,17 @@ final class MacModesModel {
         guard hasStatus else { return L("Noch nicht geprüft", "Not checked yet") }
         if hasUnmanagedLocalMode && currentModeID == mode.rawValue { return L("Erkannter Modus", "Recognized mode") }
         guard gate.available(mode.rawValue) else { return L("Nicht verfügbar", "Unavailable") }
-        if currentModeID == mode.rawValue { return L("Aktiver Modus", "Active mode") }
+        if currentModeID == mode.rawValue {
+            if mode == .offlineLocal && supportsMacLocalDisplayName,
+               let activeLocalDisplayName, activeLocalDisplayName != localDisplayName {
+                return L("Aktiv mit anderem Namen", "Active with another name")
+            }
+            return L("Aktiver Modus", "Active mode")
+        }
+        if mode == .offlineLocal && supportsMacLocalDisplayName && gate.prepared(mode.rawValue)
+            && preparedLocalDisplayName != localDisplayName {
+            return L("Für anderen Namen vorbereitet", "Prepared for another name")
+        }
         return gate.prepared(mode.rawValue) ? L("Vorbereitet", "Prepared") : L("Vorbereitung nötig", "Preparation needed")
     }
 
@@ -129,6 +150,7 @@ final class MacModesModel {
                 }.value
                 guard let self else { return }
                 self.profileStore = store
+                self.localDisplayNameDraft = store.selected?.localDisplayName ?? SimsLocalDisplayName.defaultValue
                 self.isBusy = false
                 self.notifyProfileAfterStatus = true
                 self.refreshStatus()
@@ -147,11 +169,19 @@ final class MacModesModel {
     func validateInstallation() { run(["validate"], de: "Installation wird geprüft …", en: "Validating the installation …") }
     func prepareSelected() {
         guard canPrepare else { return }
-        run(["prepare", "--mode", selectedMode.rawValue], de: "Auswahl wird vorbereitet …", en: "Preparing the selected mode …")
+        var arguments = ["prepare", "--mode", selectedMode.rawValue]
+        if selectedMode == .offlineLocal && supportsMacLocalDisplayName {
+            arguments += ["--display-name", localDisplayName]
+        }
+        run(arguments, de: "Auswahl wird vorbereitet …", en: "Preparing the selected mode …")
     }
     func applySelected() {
         guard canApply else { return }
-        run(["apply", "--mode", selectedMode.rawValue], de: "Modus wird angewendet …", en: "Applying the selected mode …")
+        var arguments = ["apply", "--mode", selectedMode.rawValue]
+        if selectedMode == .offlineLocal && supportsMacLocalDisplayName {
+            arguments += ["--display-name", localDisplayName]
+        }
+        run(arguments, de: "Modus wird angewendet …", en: "Applying the selected mode …")
     }
     func restoreOriginal() {
         guard canRestore else { return }
@@ -193,6 +223,11 @@ final class MacModesModel {
     func saveEditedProfile(_ profile: InstallationProfile) {
         guard canEditProfiles, var store = profileStore else { return }
         do {
+            var profile = profile
+            guard let normalized = try? SimsLocalDisplayName.normalized(profile.localDisplayName) else {
+                throw ProfileError.invalid("Bitte einen gültigen lokalen Spielnamen mit 1–40 Zeichen eingeben.", "Enter a valid local display name with 1–40 characters.")
+            }
+            profile.localDisplayName = normalized
             if let index = store.profiles.firstIndex(where: { $0.id == profile.id }) {
                 let previous = store.profiles[index]
                 if InstallationProfile.installationKey(previous.appPath) != InstallationProfile.installationKey(profile.appPath)
@@ -208,6 +243,13 @@ final class MacModesModel {
             try store.validate()
             activateProfiles(store)
         } catch { profileError = message(for: error) }
+    }
+
+    func saveLocalDisplayName(_ raw: String) {
+        guard let selectedProfile else { return }
+        var profile = selectedProfile
+        profile.localDisplayName = raw
+        saveEditedProfile(profile)
     }
 
     /// Port-source selection creates/selects a separate installation identity when needed.
@@ -231,6 +273,7 @@ final class MacModesModel {
             profile.packsPath = packsPath
             if let sameApp = store.profiles.first(where: { InstallationProfile.installationKey($0.appPath) == InstallationProfile.installationKey(appPath) }) {
                 profile.statePath = sameApp.statePath
+                profile.localDisplayName = sameApp.localDisplayName
             }
             store.profiles.append(profile)
             store.selectedID = profile.id
@@ -248,6 +291,7 @@ final class MacModesModel {
                 try await Task.detached(priority: .userInitiated) { try store.save(to: storage) }.value
                 guard let self else { return }
                 self.profileStore = store
+                self.localDisplayNameDraft = store.selected?.localDisplayName ?? SimsLocalDisplayName.defaultValue
                 self.snapshot = [:]
                 self.hasStatus = false
                 self.originalBackupURL = nil

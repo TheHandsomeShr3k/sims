@@ -1,14 +1,14 @@
-# sims. · 0.4.1
+# sims. · 0.4.2
 
-[Release v0.4.1 herunterladen](https://github.com/TheHandsomeShr3k/sims/releases/tag/v0.4.1) · [Aktueller Stand](CURRENT_STATUS.md)
+[Release v0.4.2 herunterladen](https://github.com/TheHandsomeShr3k/sims/releases/tag/v0.4.2) · [Aktueller Stand](CURRENT_STATUS.md)
 
-Für automatische Updates unter **Aktualisierungen** das Repository `https://github.com/TheHandsomeShr3k/sims` verbinden.
+Neue Installationen verwenden unter **Aktualisierungen** direkt das offizielle Repository `https://github.com/TheHandsomeShr3k/sims`. Eine gespeicherte andere Quelle oder ausdrücklich getrennte Update-Verbindung bleibt erhalten.
 
 **sims.** vereint die Mac-Spielmodi und **PortToIos** in einer nativen App für macOS 14 oder neuer auf Apple Silicon. Die gemeinsame Sidebar führt zu Spielmodus, Installation, Projekt, Inhalten, Port-Fixes, Export, Aktualisierungen und Profilen. Einen Ladezeiten-Bereich gibt es nicht mehr.
 
-Die Oberfläche verwendet den boba.-Stil mit Sims-Farben, Baloo-Schrift und einer Wortmarke mit Kristall als i-Punkt. **DE / EN** schaltet die Sprache der Mac-App um. Die integrierte iOS-Laufzeit **1.33** enthält ihre Dateien-App-Anleitung ebenfalls auf Deutsch und Englisch.
+Die Oberfläche verwendet den boba.-Stil mit Sims-Farben, Baloo-Schrift und einer Wortmarke mit Kristall als i-Punkt. **DE / EN** schaltet die Sprache der Mac-App um. Die integrierte iOS-Laufzeit **1.34** enthält ihre Dateien-App-Anleitung ebenfalls auf Deutsch und Englisch.
 
-Das enthaltene Port-Profil unterstützt die Mac-Spielversion **1.129.39.1230**.
+Die Mac-Modi unterstützen **1.130.60.1230** und weiterhin **1.129.39.1230**. Das separate iOS-Port-Profil bleibt bei **1.129.39.1230** und Laufzeit **1.34**.
 
 ## Mac verwalten und nach iOS exportieren
 
@@ -33,9 +33,11 @@ Prüfungen und Exporte funktionieren lokal. Die fertige App benötigt kein separ
 
 **Vorbereiten** prüft und erstellt eine separate Variante. Erst **Modus anwenden** wechselt die aktive Installation. **Original wiederherstellen** und die bei Bedarf angebotene Wiederherstellung eines unterbrochenen Wechsels sind eigene Aktionen. Die App startet weder das Spiel noch die EA-App.
 
+Für **1.130.60.1230** bleibt eine einzige Spielinstallation aktiv. Ein temporärer APFS-Klon dient der Signaturprüfung und wird anschließend entfernt. Dauerhaft gesichert werden nur die ausgetauschten Originaldateien; ihre Inodes und Metadaten bleiben beim Wechsel erhalten. Ein Journal ermöglicht die Rückkehr zum Original nach einem unterbrochenen Dateiwechselschritt. Große Spieldaten, Packs und Spielstände werden dafür nicht dupliziert.
+
 Unbekannte oder veränderte Dateien können den Mac-Moduswechsel sperren. Ein unbestätigter Zustand wird als solcher angezeigt und nicht als aktiver Modus ausgegeben. Vorbereiten, Anwenden und Wiederherstellen benötigen jeweils passende Prüfergebnisse. Eine erfolgreiche technische Vorbereitung ist kein bestätigter Spieltest.
 
-Fehlen nach einem Umzug oder Löschen die Verwaltungsdaten, erkennt die App den ausdrücklich hinterlegten lokalen Build anhand seiner Programm-, Ressourcen- und Signaturdateien. Sie zeigt den erkannten Modus und die fehlende Originalsicherung an. **Originalsicherung auswählen** übernimmt eine vollständige, unveränderte Mac-Spiel-App der unterstützten Version nach Prüfung in eine separate APFS-Sicherung. Die ausgewählte Quelle und die installierte Spiel-App bleiben unverändert. Erst danach lassen sich wieder Varianten vorbereiten und wechseln. Ein einzelnes Programm- oder Textsegment ist keine vollständige Sicherung.
+Die bisherige Verwaltung für **1.129.39.1230** verwendet weiterhin vollständige APFS-App-Sicherungen. Fehlen dort nach einem Umzug oder Löschen die Verwaltungsdaten, erkennt die App den ausdrücklich hinterlegten lokalen Build anhand seiner Programm-, Ressourcen- und Signaturdateien. **Originalsicherung auswählen** übernimmt eine vollständige, unveränderte Original-App dieser Version nach Prüfung in eine separate Sicherung. Die ausgewählte Quelle und die installierte Spiel-App bleiben unverändert.
 
 Ist keine Original-App mehr vorhanden, muss die Originalinstallation zunächst über die EA-App repariert oder erneut installiert und anschließend mit **Status aktualisieren** geprüft werden. Dabei kann EA eine neuere Spielversion installieren, für die ein aktualisiertes Kompatibilitätsprofil nötig ist. Die App führt diese Reparatur nicht selbst aus.
 
@@ -100,9 +102,9 @@ Am Mac öffnet **Rechtsklick auf die Spiel-App → Paketinhalt zeigen** den Ordn
 
 ## Aktualisierungen der gesamten App
 
-Der Updater verwendet stabile Releases aus einem **öffentlichen GitHub-Repository**. Eine Update-Quelle ist zunächst **nicht konfiguriert**. Solange keine Quelle verbunden ist, fragt die App nichts ab und ersetzt nichts. Es werden keine Anmeldung, E-Mail-Adresse oder API-Schlüssel benötigt.
+Der Updater verwendet stabile Releases aus einem **öffentlichen GitHub-Repository**. Neue Installationen sind mit **TheHandsomeShr3k/sims** verbunden. Eine andere gespeicherte Quelle bleibt erhalten; eine leere gespeicherte Adresse trennt die Update-Verbindung. Es werden keine Anmeldung, E-Mail-Adresse oder API-Schlüssel benötigt.
 
-Nach dem Verbinden einer Quelle lassen sich automatische Prüfungen, automatisches Herunterladen und die Installation beim Beenden getrennt einstellen. Diese drei Optionen sind standardmäßig eingeschaltet; die Prüfung erfolgt beim Start beziehungsweise frühestens nach 24 Stunden. Eine Prüfung lässt sich auch ausdrücklich anstoßen.
+Automatische Prüfungen, automatisches Herunterladen und die Installation beim Beenden lassen sich getrennt einstellen. Diese drei Optionen sind standardmäßig eingeschaltet; die Prüfung erfolgt beim ersten Start beziehungsweise frühestens nach 24 Stunden. Eine Prüfung lässt sich auch ausdrücklich anstoßen.
 
 Updates ersetzen die **gesamte sims.-App** einschließlich ihrer gebündelten Komponenten. Sie installieren keine einzelnen DLCs und ändern weder die Mac-Spielinstallation noch Spielstände. Die Installation wartet, bis laufende Exporte und Mac-Vorgänge beendet sind. Die bisherige App-Version bleibt als Sicherung erhalten.
 
@@ -110,7 +112,7 @@ Konfiguration, Release-Format und die Grenzen der Integritätsprüfung stehen in
 
 ## Laufzeit und Integrität
 
-Die Laufzeit **1.33** führt die Basis aus **1.30**, die Datenquellen und Importanleitung aus **1.31** sowie die automatische Pack-Erkennung aus **1.32** weiter. Sie ergänzt die deutsche und englische Geräteanleitung. Die vorhandenen Anpassungen für lokalen Betrieb, Eingabe, Scrollen, Audio und die Loader-Korrektur aus **1.28.1** bleiben enthalten. Spiel-Bundle-ID und Speicherpfade bleiben erhalten.
+Die Laufzeit **1.34** übernimmt den vor dem Export gewählten Namen beim ersten Start eines lokalen Profils. Ein bereits auf dem Gerät gespeichertes Profil bleibt erhalten. Sie führt die Basis aus **1.30**, die Datenquellen und Importanleitung aus **1.31**, die automatische Pack-Erkennung aus **1.32** und die deutsche und englische Geräteanleitung aus **1.33** weiter. Die vorhandenen Anpassungen für lokalen Betrieb, Eingabe, Scrollen, Audio und die Loader-Korrektur aus **1.28.1** bleiben enthalten. Spiel-Bundle-ID und Speicherpfade bleiben erhalten.
 
 Die Port-Prüfung umfasst den unterstützten Programm-Fingerprint, `Default.ini`, das Laufzeitarchiv, die Grundspiel-Dateiliste und die ursprüngliche Pack-Dateiliste. Pack-Dateigrößen, DBPF-Köpfe und die vollständigen Hashes kleiner Metadateien müssen passen. Große DBPF-Dateien werden anhand von Inventar, Dateigröße und Struktur geprüft; ihr gesamter Inhalt wird dabei nicht gehasht. Das ursprüngliche Pack-Manifest bleibt unverändert.
 
@@ -135,10 +137,10 @@ Die Kompatibilitätsbibliothek lässt sich separat mit `python3 RuntimeSource/bu
 
 Die Laufzeitprüfungen mit **115 Testfällen und 3.684 Assertions** sowie Address-/Undefined-Behavior-Sanitizern sind bestanden.
 
-Der kleine Laufzeitexport mit **1.33** wurde ohne ausgewählten Spielordner erfolgreich erstellt: **49.861.480 Bytes**, ohne eingebaute Spieldaten. Die vorhandene Inhaltsprüfung bestätigt 113 vollständige Packs samt Updates und insgesamt 5.937 Inhaltsdateien. Die Inhaltsübernahme mit synthetischen Testdateien wurde im aktuellen Gesamtlauf bytegenau geprüft. Ein vollständiger Export der rund 84 GB Spieldaten wurde dabei nicht durchgeführt.
+Der kleine Laufzeitexport mit **1.34** wurde ohne ausgewählten Spielordner erfolgreich erstellt: **49.862.920 Bytes**, ohne eingebaute Spieldaten. Der gewählte Name „Profiltest“ und die Unterstützung für den lokalen Anfangsnamen wurden in der exportierten `Info.plist` überprüft. Die vorhandene Inhaltsprüfung bestätigt 113 vollständige Packs samt Updates und insgesamt 5.937 Inhaltsdateien. Die Inhaltsübernahme mit synthetischen Testdateien wurde im aktuellen Gesamtlauf bytegenau geprüft. Ein vollständiger Export der rund 84 GB Spieldaten wurde dabei nicht durchgeführt.
 
-Der vollständige Swift-Prüflauf für die gemeinsame App **0.4.1** ist mit **46 Tests in 4 Testsuiten** bestanden. Zusätzlich bestehen **65 Controller-Tests** mit temporären APFS-Spielattrappen, einschließlich Import einer Originalsicherung und anschließendem atomarem Zurückwechseln zum Original. Falsche, unvollständige und während des Imports veränderte Dateien werden abgewiesen. Die Tests verändern keine echte Spielinstallation.
+Der Swift-Prüflauf für die gemeinsame App umfasst **47 Tests in 4 Testsuiten**. Hinzu kommen Controller- und Dateitransaktionstests mit temporären APFS-Spielattrappen sowie **63 Collection-Fälle für 1.130 mit ASan/UBSan**. Den abschließenden Prüfstand und die separat durchgeführten Spieltests dokumentiert [CURRENT_STATUS.md](CURRENT_STATUS.md).
 
-Der Moduscontroller erkennt den hinterlegten lokalen Build ohne Verwaltungsdaten jetzt als **Online · lokale Packs**. Der Moduswechsel bleibt in diesem Zustand gesperrt, bis eine vollständige Original-App importiert oder die Originalinstallation wiederhergestellt wurde. Die Port-Inhaltsprüfung bleibt davon unabhängig.
+Für **1.130** wurde der Online-Patch bis zum Hauptmenü mit 113 gültigen Packs und 113 bestätigten Collection-Einträgen geprüft. Galerie und ein geladener Spielstand sind damit noch nicht bestätigt. Die Port-Inhaltsprüfung bleibt vom Mac-Moduswechsel unabhängig.
 
-Automatisierte Paket- und Dateiprüfungen ersetzen keinen Starttest auf einem iPhone oder iPad. Für die Laufzeit **1.33** sind die tatsächliche Signierung, Installation und das Verhalten auf einem iOS-Gerät weiterhin zu prüfen.
+Automatisierte Paket- und Dateiprüfungen ersetzen keinen Starttest auf einem iPhone oder iPad. Für die Laufzeit **1.34** sind die tatsächliche Signierung, Installation und das Verhalten auf einem iOS-Gerät weiterhin zu prüfen.

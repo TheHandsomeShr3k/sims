@@ -1,0 +1,591 @@
+{
+  "sites": {
+    "collection_callback": {
+      "old": {
+        "offset": "0x261ec50",
+        "function_start": "0x261ec50",
+        "next_function_start": "0x261edd4",
+        "function_span_bytes": 388,
+        "guard_span_bytes": 388,
+        "original_guard_sha256": "638205bebdf6bda776edde98114be8c198ee8e5ae74be120eff2e3fb57f5c64e",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x2222a64",
+        "function_start": "0x2222a64",
+        "next_function_start": "0x2222bc0",
+        "function_span_bytes": 348,
+        "guard_span_bytes": 348,
+        "original_guard_sha256": "63875613382e94d42486444c6682e3d78abf204ac5aa2dc478535923490861a4",
+        "original_word_little_endian": null
+      },
+      "evidence": "Same type-2 tag conversion, ampState response update, and direct synchronous dispatch."
+    },
+    "collection_dispatch": {
+      "old": {
+        "offset": "0x2624dd4",
+        "function_start": "0x2624dd4",
+        "next_function_start": "0x2627e54",
+        "function_span_bytes": 12416,
+        "guard_span_bytes": 64,
+        "original_guard_sha256": "8b35441420f344f3a4d5d407218e9fe6f0d3ccf89ec1002e707ae7c6ff0173e2",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x2228708",
+        "function_start": "0x2228708",
+        "next_function_start": "0x222ab74",
+        "function_span_bytes": 9324,
+        "guard_span_bytes": 64,
+        "original_guard_sha256": "97f0bfc1188d5519e71ba1907361fb09749af6ce7d9ed719fab3aa4a5bbc5e0d",
+        "original_word_little_endian": null
+      },
+      "evidence": "Unique StoreBrowseOfferGrid, recoGovId, recoLayoutId, recoTrackingTag and bIsManageable references; type-2 callback calls it."
+    },
+    "view_state_loader": {
+      "old": {
+        "offset": "0x194639c",
+        "function_start": "0x194639c",
+        "next_function_start": "0x1946ce0",
+        "function_span_bytes": 2372,
+        "guard_span_bytes": 2372,
+        "original_guard_sha256": "7328a32d64e2b6c8cb17335f6a3281a372fad8781a28cf5066c6707c572cde90",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x163e860",
+        "function_start": "0x163e860",
+        "next_function_start": "0x163f064",
+        "function_span_bytes": 2052,
+        "guard_span_bytes": 2052,
+        "original_guard_sha256": "fe613b63ea48d4f37c52b9f4cae2d891a17ff60059516639b98eba0303dbf3ee",
+        "original_word_little_endian": null
+      },
+      "evidence": "Same catalog-getter prerequisite, native mutex flow, boolean return and persistence-read/initialization paths. Ready flag moved."
+    },
+    "mtx_full_constructor": {
+      "old": {
+        "offset": "0x19427b4",
+        "function_start": "0x19427b4",
+        "next_function_start": "0x1942a0c",
+        "function_span_bytes": 600,
+        "guard_span_bytes": 600,
+        "original_guard_sha256": "adb0c903233f93096de7090124e34bba15540bd27c654fd41ae6c0d525061a9a",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x1639f8c",
+        "function_start": "0x1639f8c",
+        "next_function_start": "0x163a23c",
+        "function_span_bytes": 688,
+        "guard_span_bytes": 688,
+        "original_guard_sha256": "b34673e73d0e7a74186bf436d398ec294ef254762d0595ec25c2214775297540",
+        "original_word_little_endian": null
+      },
+      "evidence": "Paired with singleton getter and initializer. Two vptrs in the same pattern, final secondary vptr is primary plus 0x70."
+    },
+    "local_import": {
+      "old": {
+        "offset": "0x191a00c",
+        "function_start": "0x191a00c",
+        "next_function_start": "0x191a1cc",
+        "function_span_bytes": 448,
+        "guard_span_bytes": 448,
+        "original_guard_sha256": "7b1dc635827dd8c548deb9a817f504082b4c4b87f92a41df55e0b97c38a8f5d5",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x161b97c",
+        "function_start": "0x161b97c",
+        "next_function_start": "0x161bb70",
+        "function_span_bytes": 500,
+        "guard_span_bytes": 500,
+        "original_guard_sha256": "5b172753e53cc0133fce3280662538864729078ae996ffec6eb5ace15c43e358",
+        "original_word_little_endian": null
+      },
+      "evidence": "Same 8-byte ID loop and 0x58 GenericType records, then MTX getter, refresh and conditional CD virtual method."
+    },
+    "mtx_getter": {
+      "old": {
+        "offset": "0x19427a8",
+        "function_start": "0x19427a8",
+        "next_function_start": "0x19427b4",
+        "function_span_bytes": 12,
+        "guard_span_bytes": 12,
+        "original_guard_sha256": "00dbd8483fc2c6c0a8870321943af5f3e784cb08173b61e9fee36e8e1394559b",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x1639f80",
+        "function_start": "0x1639f80",
+        "next_function_start": "0x1639f8c",
+        "function_span_bytes": 12,
+        "guard_span_bytes": 12,
+        "original_guard_sha256": "257a1f9b2023343af236dd12553be38e77a599e22becb04ac8a06e8646016d55",
+        "original_word_little_endian": null
+      },
+      "evidence": "ADRP/LDR/RET getter shared by importer and celebration query; allocation path publishes to same slot."
+    },
+    "catalog_getter": {
+      "old": {
+        "offset": "0x19494c0",
+        "function_start": "0x19494c0",
+        "next_function_start": "0x19494cc",
+        "function_span_bytes": 12,
+        "guard_span_bytes": 12,
+        "original_guard_sha256": "68c2b9248dd4e756812df5723ea347847d3ab6171717d5e405ca32621260b204",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x1641b88",
+        "function_start": "0x1641b88",
+        "next_function_start": "0x1641b94",
+        "function_span_bytes": 12,
+        "guard_span_bytes": 12,
+        "original_guard_sha256": "6d9accd8051f1cec8a34daa9480a7377da0b3238d92ef7082565f6b289d4dec0",
+        "original_word_little_endian": null
+      },
+      "evidence": "ADRP/LDR/RET getter shared by view loader, both queries and snapshot upsert."
+    },
+    "db_getter": {
+      "old": {
+        "offset": "0x1961054",
+        "function_start": "0x1961054",
+        "next_function_start": "0x1961108",
+        "function_span_bytes": 180,
+        "guard_span_bytes": 180,
+        "original_guard_sha256": "f0dac1dd48fc5cd7f0c17a298b8aef6ff44a0822bb94710ccd0ab33851a6962b",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x22b1aec",
+        "function_start": "0x22b1aec",
+        "next_function_start": "0x22b1b60",
+        "function_span_bytes": 116,
+        "guard_span_bytes": 116,
+        "original_guard_sha256": "a846e5c62800b73e7a9848e8abb8b1c80195a20f5dc958d4d7cbe0552749547c",
+        "original_word_little_endian": null
+      },
+      "evidence": "Same argument-key tree search and special fallback for key zero, called with zero by refresh and owned predicate."
+    },
+    "catalog_lookup": {
+      "old": {
+        "offset": "0x194ad7c",
+        "function_start": "0x194ad7c",
+        "next_function_start": "0x194ae64",
+        "function_span_bytes": 232,
+        "guard_span_bytes": 232,
+        "original_guard_sha256": "39ad99984121e56180330e2a5f6a4b7e5de5813f715e2c0e9b7df260a7c27f80",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x16431f8",
+        "function_start": "0x16431f8",
+        "next_function_start": "0x16432c4",
+        "function_span_bytes": 204,
+        "guard_span_bytes": 204,
+        "original_guard_sha256": "481421722b353c0cf4f4ff7c17d99782c03c98f7332b587a8617739cc01edbc6",
+        "original_word_little_endian": null
+      },
+      "evidence": "Hashes 3-byte locale plus supplied ID then returns Product pointer at node+0x28. Closely related boolean functions are different."
+    },
+    "owned_predicate": {
+      "old": {
+        "offset": "0x1949524",
+        "function_start": "0x1949524",
+        "next_function_start": "0x19496a4",
+        "function_span_bytes": 384,
+        "guard_span_bytes": 384,
+        "original_guard_sha256": "2dc409cba06cb82a7a5469f2de2ca64fd27047b90a2e01cbd75a4e7e46668cb2",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x1641bec",
+        "function_start": "0x1641bec",
+        "next_function_start": "0x1641d50",
+        "function_span_bytes": 356,
+        "guard_span_bytes": 356,
+        "original_guard_sha256": "0925180c5a539fd1f463610ba0c7af799e8aef07f7da5d6fcc06ac7e56b4d726",
+        "original_word_little_endian": null
+      },
+      "evidence": "Checks Product existence, resolves default DB when absent, queries DB then recurses through alternate Product references."
+    },
+    "snapshot_upsert": {
+      "old": {
+        "offset": "0x1961be8",
+        "function_start": "0x1961be8",
+        "next_function_start": "0x1961e2c",
+        "function_span_bytes": 580,
+        "guard_span_bytes": 580,
+        "original_guard_sha256": "f2e15ff1e0d7e7e051b91767d55ee80b90e2092a961504d761c70a4bba962bdd",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x1656e88",
+        "function_start": "0x1656e88",
+        "next_function_start": "0x165711c",
+        "function_span_bytes": 660,
+        "guard_span_bytes": 660,
+        "original_guard_sha256": "e089c869be67ce046efca9c745f641989d74b57d71964b6bf2a92791f94544bf",
+        "original_word_little_endian": null
+      },
+      "evidence": "Refresh calls it. Unique UserEntitlement record allocation, per-ID DB tree insert/update and original catalog notification."
+    },
+    "refresh_event": {
+      "old": {
+        "offset": "0x1947618",
+        "function_start": "0x1947618",
+        "next_function_start": "0x19476bc",
+        "function_span_bytes": 164,
+        "guard_span_bytes": 164,
+        "original_guard_sha256": "4f233171ba282823fea813c8b808cbddb529df48d4f3387d8f010eb2c3fad640",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x163f958",
+        "function_start": "0x163f958",
+        "next_function_start": "0x163fa04",
+        "function_span_bytes": 172,
+        "guard_span_bytes": 172,
+        "original_guard_sha256": "23deeace2396cfeff432a56fe48252e79728ac69a2da64d4b423bb7122993cf5",
+        "original_word_little_endian": null
+      },
+      "evidence": "Importer calls it. Default DB then upsert cascade and distinctive RefreshGameContent string on success."
+    },
+    "cd_getter": {
+      "old": {
+        "offset": "0x17021e0",
+        "function_start": "0x17021e0",
+        "next_function_start": "0x17021ec",
+        "function_span_bytes": 12,
+        "guard_span_bytes": 12,
+        "original_guard_sha256": "81ea20acdbab3937cd7af283eecefe48de666e35823a1f6a3d422ac82b20e6c2",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x1476b70",
+        "function_start": "0x1476b70",
+        "next_function_start": "0x1476b7c",
+        "function_span_bytes": 12,
+        "guard_span_bytes": 12,
+        "original_guard_sha256": "e28624abcef5dfea67f4edeb7fc1b84749387b3f772b2ae859d8bdadc37f05ab",
+        "original_word_little_endian": null
+      },
+      "evidence": "Importer calls this three-instruction getter immediately after refresh. Uses returned object virtual slot 0x80."
+    },
+    "locale_hash": {
+      "old": {
+        "offset": "0x1d6ae0",
+        "function_start": "0x1d6ae0",
+        "next_function_start": "0x1d6b10",
+        "function_span_bytes": 48,
+        "guard_span_bytes": 48,
+        "original_guard_sha256": "06f9fc38dc8de922bab21d4df80ec86eebd19331733a2b8d2b1206728ed1c0a6",
+        "original_word_little_endian": null
+      },
+      "new": {
+        "offset": "0x1ca7d8",
+        "function_start": "0x1ca7d8",
+        "next_function_start": "0x1ca808",
+        "function_span_bytes": 48,
+        "guard_span_bytes": 48,
+        "original_guard_sha256": "06f9fc38dc8de922bab21d4df80ec86eebd19331733a2b8d2b1206728ed1c0a6",
+        "original_word_little_endian": null
+      },
+      "evidence": "Entire 48-byte function is identical and new pointer-return Product lookup calls it."
+    },
+    "call_16041cc": {
+      "old": {
+        "offset": "0x16041cc",
+        "function_start": "0x16041b4",
+        "next_function_start": "0x16041e0",
+        "function_span_bytes": 44,
+        "guard_span_bytes": 4,
+        "original_guard_sha256": "f98e1fa9a2d90042abf615e99b2cbb425bb96ef067879cb3d96a9cb82e11dc29",
+        "original_word_little_endian": "ac160094"
+      },
+      "new": {
+        "offset": "0x1385ef8",
+        "function_start": "0x1385ee0",
+        "next_function_start": "0x1385f0c",
+        "function_span_bytes": 44,
+        "guard_span_bytes": 4,
+        "original_guard_sha256": "e6a592b9455abfd2230734629567b4ed2ae6456ef00aa9920d929b7df8e85039",
+        "original_word_little_endian": "1d150094"
+      },
+      "evidence": "Same three arguments at call boundary, matching callee confirmed by unique celebration serializer keys."
+    },
+    "call_16045a8": {
+      "old": {
+        "offset": "0x16045a8",
+        "function_start": "0x16044f8",
+        "next_function_start": "0x16048ec",
+        "function_span_bytes": 1012,
+        "guard_span_bytes": 4,
+        "original_guard_sha256": "0e95e6278f92fbe7839d6817a7e2caabc1cf35dd7a92c79501ee45adc96b8d3f",
+        "original_word_little_endian": "391c0094"
+      },
+      "new": {
+        "offset": "0x13862c8",
+        "function_start": "0x1386210",
+        "next_function_start": "0x13865bc",
+        "function_span_bytes": 940,
+        "guard_span_bytes": 4,
+        "original_guard_sha256": "e60db0d2d97c1592738ed2d5d3d744763f1c4f32403e764ef9a83eee9c21e865",
+        "original_word_little_endian": "5d1a0094"
+      },
+      "evidence": "Same caller hideDDXU and packs keys, response follows the call. Compiler narrowed second and third arguments to boolean registers."
+    },
+    "call_191a148": {
+      "old": {
+        "offset": "0x191a148",
+        "function_start": "0x191a00c",
+        "next_function_start": "0x191a1cc",
+        "function_span_bytes": 448,
+        "guard_span_bytes": 4,
+        "original_guard_sha256": "9cb0bdf65b92d9982154ed6aeca2572bd9bb00c52714fd1cdd1076d06e028568",
+        "original_word_little_endian": "26a0f797"
+      },
+      "new": {
+        "offset": "0x161bac0",
+        "function_start": "0x161b97c",
+        "next_function_start": "0x161bb70",
+        "function_span_bytes": 500,
+        "guard_span_bytes": 4,
+        "original_guard_sha256": "0d79243e4b5fcc2a853ac5882ca52b4dfa03b30de330e637523cd026114dee5a",
+        "original_word_little_endian": "2c6cf997"
+      },
+      "evidence": "Between successful native RefreshGameContent and virtual CD dispatch."
+    }
+  },
+  "direct_calls": {
+    "celebration_query": {
+      "old": {
+        "call": "0x16041cc",
+        "target": "0x1609c7c",
+        "return_pc": "0x16041d0",
+        "original_word_little_endian": "ac160094"
+      },
+      "new": {
+        "call": "0x1385ef8",
+        "target": "0x138b36c",
+        "return_pc": "0x1385efc",
+        "original_word_little_endian": "1d150094"
+      }
+    },
+    "packs_query": {
+      "old": {
+        "call": "0x16045a8",
+        "target": "0x160b68c",
+        "return_pc": "0x16045ac",
+        "original_word_little_endian": "391c0094"
+      },
+      "new": {
+        "call": "0x13862c8",
+        "target": "0x138cc3c",
+        "return_pc": "0x13862cc",
+        "original_word_little_endian": "5d1a0094"
+      }
+    },
+    "collection_dispatch": {
+      "old": {
+        "call": "0x261ecec",
+        "target": "0x2624dd4",
+        "return_pc": "0x261ecf0",
+        "original_word_little_endian": "3a180094"
+      },
+      "new": {
+        "call": "0x2222afc",
+        "target": "0x2228708",
+        "return_pc": "0x2222b00",
+        "original_word_little_endian": "03170094"
+      }
+    },
+    "import_mtx": {
+      "old": {
+        "call": "0x191a134",
+        "target": "0x19427a8",
+        "return_pc": "0x191a138",
+        "original_word_little_endian": "9da10094"
+      },
+      "new": {
+        "call": "0x161baa8",
+        "target": "0x1639f80",
+        "return_pc": "0x161baac",
+        "original_word_little_endian": "36790094"
+      }
+    },
+    "import_cd": {
+      "old": {
+        "call": "0x191a148",
+        "target": "0x17021e0",
+        "return_pc": "0x191a14c",
+        "original_word_little_endian": "26a0f797"
+      },
+      "new": {
+        "call": "0x161bac0",
+        "target": "0x1476b70",
+        "return_pc": "0x161bac4",
+        "original_word_little_endian": "2c6cf997"
+      }
+    },
+    "refresh_db": {
+      "old": {
+        "call": "0x1947634",
+        "target": "0x1961054",
+        "return_pc": "0x1947638",
+        "original_word_little_endian": "88660094"
+      },
+      "new": {
+        "call": "0x163f97c",
+        "target": "0x22b1aec",
+        "return_pc": "0x163f980",
+        "original_word_little_endian": "5cc83194"
+      }
+    },
+    "refresh_upsert": {
+      "old": {
+        "call": "0x1947640",
+        "target": "0x1961be8",
+        "return_pc": "0x1947644",
+        "original_word_little_endian": "6a690094"
+      },
+      "new": {
+        "call": "0x163f98c",
+        "target": "0x1656e88",
+        "return_pc": "0x163f990",
+        "original_word_little_endian": "3f5d0094"
+      }
+    },
+    "view_catalog": {
+      "old": {
+        "call": "0x19463e4",
+        "target": "0x19494c0",
+        "return_pc": "0x19463e8",
+        "original_word_little_endian": "370c0094"
+      },
+      "new": {
+        "call": "0x163e8a0",
+        "target": "0x1641b88",
+        "return_pc": "0x163e8a4",
+        "original_word_little_endian": "ba0c0094"
+      }
+    },
+    "locale_hash": {
+      "old": {
+        "call": "0x194adc4",
+        "target": "0x1d6ae0",
+        "return_pc": "0x194adc8",
+        "original_word_little_endian": "472fa297"
+      },
+      "new": {
+        "call": "0x1643240",
+        "target": "0x1ca7d8",
+        "return_pc": "0x1643244",
+        "original_word_little_endian": "661dae97"
+      }
+    },
+    "collection_serializer_catalog": {
+      "old": {
+        "call": "0x2627218",
+        "target": "0x19494c0",
+        "return_pc": "0x262721c",
+        "original_word_little_endian": "aa88cc97"
+      },
+      "new": {
+        "call": "0x222a2b8",
+        "target": "0x1641b88",
+        "return_pc": "0x222a2bc",
+        "original_word_little_endian": "345ed097"
+      }
+    }
+  },
+  "globals": {
+    "mtx_singleton_slot": {
+      "old": {
+        "instruction": "0x19427a8",
+        "address": "0x2e40bd0"
+      },
+      "new": {
+        "instruction": "0x1639f80",
+        "address": "0x2a002e0"
+      }
+    },
+    "catalog_singleton_slot": {
+      "old": {
+        "instruction": "0x19494c0",
+        "address": "0x2e40cd0"
+      },
+      "new": {
+        "instruction": "0x1641b88",
+        "address": "0x2a003e0"
+      }
+    },
+    "db_tree": {
+      "old": {
+        "instruction": "0x1961054",
+        "address": "0x2e40fd0"
+      },
+      "new": {
+        "instruction": "0x22b1af8",
+        "address": "0x2a006e0"
+      }
+    },
+    "mtx_final_vptr": {
+      "old": {
+        "instruction": "0x19427e8",
+        "address": "0x2d4c880"
+      },
+      "new": {
+        "instruction": "0x1639fc0",
+        "address": "0x290e428"
+      }
+    },
+    "cd_singleton_slot": {
+      "old": {
+        "instruction": "0x17021e0",
+        "address": "0x2eab4c8"
+      },
+      "new": {
+        "instruction": "0x1476b70",
+        "address": "0x2a6ab90"
+      }
+    }
+  },
+  "collection_serializer": {
+    "old_decision": [
+      {
+        "offset": "0x2626ea4",
+        "word_little_endian": "a01b0037",
+        "branch_target": "0x2627218"
+      },
+      {
+        "offset": "0x2626eac",
+        "word_little_endian": "281b0034",
+        "branch_target": "0x2627210"
+      },
+      {
+        "offset": "0x2627214",
+        "word_little_endian": "e8e4ff34",
+        "branch_target": "0x2626eb0"
+      }
+    ],
+    "new_decision": [
+      {
+        "offset": "0x222a29c",
+        "word_little_endian": "e0000037",
+        "branch_target": "0x222a2b8"
+      },
+      {
+        "offset": "0x222a2a8",
+        "word_little_endian": "68170037",
+        "branch_target": "0x222a594"
+      },
+      {
+        "offset": "0x222a2b4",
+        "word_little_endian": "08170034",
+        "branch_target": "0x222a594"
+      }
+    ]
+  }
+}

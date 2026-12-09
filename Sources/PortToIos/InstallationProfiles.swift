@@ -1,6 +1,7 @@
 import CryptoKit
 import Darwin
 import Foundation
+import PortCore
 
 /// User paths are separate from binary compatibility profiles and game saves.
 struct InstallationProfile: Codable, Equatable, Identifiable, Sendable {
@@ -10,6 +11,33 @@ struct InstallationProfile: Codable, Equatable, Identifiable, Sendable {
     var appPath: String
     var packsPath: String
     var statePath: String
+    var localDisplayName: String
+
+    init(id: UUID, name: String, accountLabel: String, appPath: String, packsPath: String,
+         statePath: String, localDisplayName: String = SimsLocalDisplayName.defaultValue) {
+        self.id = id
+        self.name = name
+        self.accountLabel = accountLabel
+        self.appPath = appPath
+        self.packsPath = packsPath
+        self.statePath = statePath
+        self.localDisplayName = localDisplayName
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, accountLabel, appPath, packsPath, statePath, localDisplayName
+    }
+
+    init(from decoder: Decoder) throws {
+        let value = try decoder.container(keyedBy: CodingKeys.self)
+        id = try value.decode(UUID.self, forKey: .id)
+        name = try value.decode(String.self, forKey: .name)
+        accountLabel = try value.decode(String.self, forKey: .accountLabel)
+        appPath = try value.decode(String.self, forKey: .appPath)
+        packsPath = try value.decode(String.self, forKey: .packsPath)
+        statePath = try value.decode(String.self, forKey: .statePath)
+        localDisplayName = try value.decodeIfPresent(String.self, forKey: .localDisplayName) ?? SimsLocalDisplayName.defaultValue
+    }
 
     var controllerArguments: [String] { ["--app", appPath, "--state-dir", statePath, "--packs-dir", packsPath] }
 
@@ -109,6 +137,9 @@ struct InstallationProfiles: Codable, Sendable {
             }
             let app = InstallationProfile.installationKey(profile.appPath)
             let state = InstallationProfile.installationKey(profile.statePath)
+            guard (try? SimsLocalDisplayName.normalized(profile.localDisplayName)) == profile.localDisplayName else {
+                throw ProfileError.invalid("Bitte einen gültigen lokalen Spielnamen mit 1–40 Zeichen eingeben.", "Enter a valid local display name with 1–40 characters.")
+            }
             guard !state.hasPrefix(app + "/"), !app.hasPrefix(state + "/"), state != app else {
                 throw ProfileError.invalid("Spiel-App und Sicherungsordner müssen getrennt liegen.", "The game application and backup folder must be separate.")
             }

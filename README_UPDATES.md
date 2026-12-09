@@ -2,9 +2,9 @@
 
 ## Deutsch
 
-Die Update-Quelle ist zunächst leer. Ohne ein eingetragenes öffentliches GitHub-Repository stellt sims. keine Update-Anfragen. Es gibt keine voreingestellte fremde Upstream-Adresse, keine Anmeldung und keine gespeicherten API-Schlüssel. Private Repositories werden nicht unterstützt.
+Bei einer neuen Installation ist das öffentliche Repository `TheHandsomeShr3k/sims` als Update-Quelle voreingestellt. Bereits gespeicherte andere Quellen bleiben erhalten. Die Quelle kann gewechselt oder durch Speichern einer leeren Adresse dauerhaft getrennt werden; dann stellt sims. keine Update-Anfragen. Es gibt keine Anmeldung und keine gespeicherten API-Schlüssel. Private Repositories werden nicht unterstützt.
 
-Nach „Verbinden“ wird das neueste stabile GitHub-Release geprüft. Die drei Einstellungen sind anfangs eingeschaltet: automatisch prüfen, automatisch herunterladen und ein bereitgestelltes Update beim Beenden installieren. Automatische Prüfungen erfolgen beim Start, sofern die letzte erfolgreiche Prüfung mindestens 24 Stunden zurückliegt, und anschließend alle 24 Stunden. „Jetzt prüfen“ ist unabhängig davon verfügbar. Eine fehlende Quelle, ein fehlendes Release oder ein Fehler wird ausdrücklich angezeigt.
+Aus der eingestellten Quelle wird das neueste stabile GitHub-Release geprüft. Die drei Einstellungen sind anfangs eingeschaltet: automatisch prüfen, automatisch herunterladen und ein bereitgestelltes Update beim Beenden installieren. Automatische Prüfungen erfolgen beim Start, sofern die letzte erfolgreiche Prüfung mindestens 24 Stunden zurückliegt, und anschließend alle 24 Stunden. „Jetzt prüfen“ ist unabhängig davon verfügbar. Eine fehlende Quelle, ein fehlendes Release oder ein Fehler wird ausdrücklich angezeigt.
 
 Ein Update ersetzt ausschließlich die gesamte Mac-App: Oberfläche, mitgelieferte Werkzeuge, iOS-Laufzeit, Profile und Fixes. Es aktualisiert keine separate Spielinstallation, heruntergeladenen DLCs oder bereits exportierten IPAs. Auch ein neues App-Release hebt eine Spielversionsgrenze nur dann auf, wenn es tatsächlich ein dafür geeignetes Profil enthält.
 
@@ -12,19 +12,19 @@ Der Download wird in einem eigenen privaten Ordner vorbereitet. Vor dem Entpacke
 
 Beim Beenden startet ein lokal mitgelieferter Swift-Installer. Er wartet auf das tatsächliche Ende von sims. und verweigert den Austausch bei einer weiteren laufenden Instanz. Export und Mac-Vorgänge sperren den Installationsstart. Der Installer prüft Archiv und bereitgestellte Dateien erneut, kopiert die neue App neben die bisherige App und tauscht sie atomar aus. Die bisherige Version bleibt als Sicherung im gleichen Ordner. Schlägt die Prüfung nach dem Austausch fehl, versucht er die vorherige App wiederherzustellen. Ein Neustart öffnet die aktualisierte App. Installationsfehler werden beim nächsten Start angezeigt; ein weiterer automatischer Versuch wird pausiert.
 
-Es gibt keine Rechteerhöhung und keine heruntergeladenen Shell-Skripte. Die App muss an einem beschreibbaren Ort liegen. Aktuelle Builds sind ad-hoc signiert: Die Signaturprüfung bestätigt die Paketkonsistenz, keine durch Apple bestätigte Herausgeberidentität. Die gewählte GitHub-Quelle ist deshalb die Vertrauensentscheidung. SHA-256 schützt vor abweichenden Bytes; ein Angreifer mit Schreibrechten auf das gewählte Release könnte auch dessen Manifest ersetzen.
+Es gibt keine Rechteerhöhung und keine heruntergeladenen Shell-Skripte. Die App muss an einem beschreibbaren Ort liegen. Aktuelle Builds sind ad-hoc signiert: Die Signaturprüfung bestätigt die Paketkonsistenz, keine durch Apple bestätigte Herausgeberidentität. Die GitHub-Quelle ist deshalb die Vertrauensentscheidung; voreingestellt ist das offizielle Projekt-Repository, das geändert oder getrennt werden kann. SHA-256 schützt vor abweichenden Bytes; ein Angreifer mit Schreibrechten auf das gewählte Release könnte auch dessen Manifest ersetzen.
 
 ## English
 
-The update source starts empty. No update requests are made until a public GitHub repository is configured. No unrelated upstream repository is assumed. The updater does not use sign-in, email, API keys or private repositories.
+New installations default to the public `TheHandsomeShr3k/sims` update repository. Previously saved custom sources remain selected. Users can change the source or persistently disconnect it by saving an empty address; a disconnected app makes no update requests. The updater does not use sign-in, email, API keys or private repositories.
 
-After connecting, it checks the latest stable release. Automatic checks, automatic downloads and installation on quit are initially enabled and can each be changed. Launch checks run only when the last successful check is at least 24 hours old; a running app checks every 24 hours. Manual checks remain available. Missing releases, network failures and unconfigured sources are shown explicitly.
+It checks the latest stable release from the selected source. Automatic checks, automatic downloads and installation on quit are initially enabled and can each be changed. Launch checks run only when the last successful check is at least 24 hours old; a running app checks every 24 hours. Manual checks remain available. Missing releases, network failures and unconfigured sources are shown explicitly.
 
 Updates replace the whole Mac application, including bundled tools, iOS runtime, compatibility profiles and fixes. They do not update a game installation, acquire DLCs or modify previously exported IPAs. Game-version compatibility still depends on the profiles actually shipped in the new release.
 
 The updater verifies checksums, safe archive paths, bounded contents, contained relative framework links, bundle identity, version, minimum macOS, arm64 support, required components and strict code-signature consistency. The local Swift helper waits for the application to quit, checks for other instances, revalidates the package and uses an atomic replacement with a retained backup and rollback. Active exports and Mac operations block installation. Failures are reported at the next launch and automatic retry pauses. Installation needs a writable application folder and never requests elevation or executes downloaded scripts.
 
-Current builds use ad-hoc signatures. Those signatures establish bundle consistency, not a verified publisher identity. Trust comes from the repository deliberately selected by the user. SHA-256 cannot protect against an attacker who can replace both release assets and their manifest.
+Current builds use ad-hoc signatures. Those signatures establish bundle consistency, not a verified publisher identity. Trust comes from the selected repository, which defaults to the official project repository and can be changed or disconnected. SHA-256 cannot protect against an attacker who can replace both release assets and their manifest.
 
 ## Release contract
 
@@ -35,19 +35,19 @@ A manifest has this schema (replace the illustrative SHA-256 values with generat
 ```json
 {
   "schema": 1,
-  "version": "0.4.1",
-  "build": 5,
+  "version": "0.4.2",
+  "build": 6,
   "bundleIdentifier": "dev.porttoios.mac",
   "minimumMacOS": "14.0",
   "architecture": "arm64",
-  "asset": "sims-0.4.1-macOS.zip",
+  "asset": "sims-0.4.2-macOS.zip",
   "sha256": "<64 lowercase hex characters>",
   "components": {
-    "app": "0.4.1",
-    "runtime": "1.33",
+    "app": "0.4.2",
+    "runtime": "1.34",
     "profiles": "sha256:<profile inventory digest>",
     "tools": "sha256:<Mac controller digest>",
-    "fixes": "1.33"
+    "fixes": "1.34"
   },
   "requiredFiles": [
     "Contents/Info.plist",
@@ -73,7 +73,7 @@ From the project directory, after building and packaging the app:
 ```sh
 python3 scripts/make-update-release.py \
   --app dist/sims.app \
-  --archive ../sims-0.4.1-macOS.zip \
+  --archive ../sims-0.4.2-macOS.zip \
   --output ../sims-release-metadata
 ```
 
@@ -91,7 +91,7 @@ The script derives version/build/minimum macOS from the built app and runtime ve
 
 The test suite includes fixture HTTP releases, missing/unstable releases, version and OS boundaries, hash mismatches, archive traversal, case collisions, contained and escaping framework links, interrupted or invalid installation plans, source/target changes, backup and rollback, parent-exit waiting and a genuine compiled/ad-hoc signed arm64 application fixture through the production installer. Tests operate on temporary fixture apps and do not replace the running app or launch the game.
 
-A live repository and published release have not yet been configured. Production download and update delivery from that future repository cannot be claimed as tested before it exists. No background repository creation, release publishing or upstream source execution occurs.
+The app's default source is the public project repository. Update delivery requires a stable release there with both assets described above. The app does not create repositories, publish releases or execute upstream source code.
 
 Official API references:
 

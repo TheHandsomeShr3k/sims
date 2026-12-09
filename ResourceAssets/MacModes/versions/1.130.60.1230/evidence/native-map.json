@@ -1,0 +1,64 @@
+{
+  "verified_analysis_only": true,
+  "new_dump_sha256": "2b3daf36bc65b5254ae696c74e9af7b3e1d7e11df550f057ecbadb6ac091c8b3",
+  "new_image_sha256": "207e352646e459c6b0b32e5215e750e09df7786f6ad9283fe96392718efb0caa",
+  "guards": {
+    "publication_call_span": {
+      "offset": "0x13fc4c0",
+      "size": 20,
+      "original_bytes": "f40300aafc4d3094e00314aa38523094e87fc139",
+      "expected_after_patch": "f40300aafc4d3094e00314aa1dcb3b94e87fc139"
+    },
+    "registry_constructor_thunk": {
+      "offset": "0x200fcb4",
+      "size": 4,
+      "original_bytes": "26feff17",
+      "expected_after_patch": "26feff17"
+    },
+    "registry_publisher": {
+      "offset": "0x2010dac",
+      "size": 20,
+      "original_bytes": "0953009028f943f920f903f9e00308aac0035fd6",
+      "expected_after_patch": "0953009028f943f920f903f9e00308aac0035fd6"
+    },
+    "entitlement_setter": {
+      "offset": "0x200f980",
+      "size": 304,
+      "original_bytes": "ff0301d1f65701a9f44f02a9fd7b03a9fdc30091f40302aaf30300aae10700b915200091090c40f9e30315aae90100b4e80315aa2a2140b95f01016beab79f1a08b1899a29596af869ffffb5e30315aa1f0115eba0000054092140b9e30308aa3f01016bed000054e8230091e2130091e00313aae10303aa14050094e80740f909e140398a0080529f0200714a119f1a29791d1229010a2a09e10039690e40f9e90100b4e10740b9e80315aa2a2140b95f01016beab79f1a08b1899a29596af869ffffb51f0115eba0000054092140b9f50308aa3f00096b0a010054e8230091e2130091e00313aae10315aaf7040094e80740f9e10740b909e140390a0180529f020071ea138a1a29791c1229010a2a09e10039e00313aadb010094fd7b43a9f44f42a9f65741a9ff030191c0035fd6",
+      "expected_after_patch": "ff0301d1f65701a9f44f02a9fd7b03a9fdc30091f40302aaf30300aae10700b915200091090c40f9e30315aae90100b4e80315aa2a2140b95f01016beab79f1a08b1899a29596af869ffffb5e30315aa1f0115eba0000054092140b9e30308aa3f01016bed000054e8230091e2130091e00313aae10303aa14050094e80740f909e140398a0080529f0200714a119f1a29791d1229010a2a09e10039690e40f9e90100b4e10740b9e80315aa2a2140b95f01016beab79f1a08b1899a29596af869ffffb51f0115eba0000054092140b9f50308aa3f00096b0a010054e8230091e2130091e00313aae10315aaf7040094e80740f9e10740b909e140390a0180529f020071ea138a1a29791c1229010a2a09e10039e00313aadb010094fd7b43a9f44f42a9f65741a9ff030191c0035fd6"
+    },
+    "catalog_ready_setter": {
+      "offset": "0x20104c8",
+      "size": 12,
+      "original_bytes": "2800805208000139c0035fd6",
+      "expected_after_patch": "2800805208000139c0035fd6"
+    }
+  },
+  "native_callsite": {
+    "offset": "0x13fc4cc",
+    "original_target": "0x2010dac",
+    "required_bound_stub": "0x22ef140",
+    "return_pc": "0x13fc4d0",
+    "original_bytes": "38523094",
+    "expected_after_patch": "1dcb3b94"
+  },
+  "offline_only": {
+    "ea_initializer": {
+      "offset": "0x12d44a8",
+      "original_bytes": "ff8303d1f85f0aa9f6570ba9",
+      "expected_after_patch": "1fa800b920008052c0035fd6"
+    },
+    "offline_selector": {
+      "offset": "0x12642b0",
+      "original_bytes": "80000037",
+      "expected_after_patch": "1f2003d5"
+    }
+  },
+  "registry_object_bytes": 72,
+  "tree_root_offset": "0x18",
+  "tree_node_registry_key_offset": "0x20",
+  "tree_node_flags_offset": "0x38",
+  "catalog_ready_byte_offset": "0x40",
+  "registry_global_relative": "0x2a707f0",
+  "unchanged_inverse_external_callsite": "0x138a6fc"
+}

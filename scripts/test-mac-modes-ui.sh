@@ -4,6 +4,10 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 build="$(mktemp -d "${TMPDIR:-/tmp}/sims-ui-tests.XXXXXX")"
 trap 'rm -rf "$build"' EXIT
 xcrun swiftc -swift-version 6 -parse-as-library -disable-sandbox -module-cache-path "$build/module-cache" \
+  -emit-library -emit-module -module-name PortCore "$repo"/Sources/PortCore/*.swift \
+  -o "$build/libPortCore.dylib"
+xcrun swiftc -swift-version 6 -parse-as-library -disable-sandbox -module-cache-path "$build/module-cache" \
+  -I "$build" -L "$build" -lPortCore -Xlinker -rpath -Xlinker "$build" \
   "$repo/Sources/PortToIos/ControllerResultPolicy.swift" \
   "$repo/Sources/PortToIos/InstallationProfiles.swift" \
   "$repo/Sources/PortToIos/LanguageSettings.swift" \

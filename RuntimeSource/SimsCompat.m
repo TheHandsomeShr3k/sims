@@ -6961,7 +6961,11 @@ static bool sc_dlc_catalog_prepare(void) {
         if(bundle>=0&&docs>=0&&manifestFD>=0&&fstat(manifestFD,&st)==0&&st.st_size>0&&st.st_size<=4*1024*1024){
             size_t n=(size_t)st.st_size;NSMutableData *data=[NSMutableData dataWithLength:n];size_t got=0;
             while(got<n){ssize_t k=pread(manifestFD,(char *)data.mutableBytes+got,n-got,(off_t)got);if(k<0&&errno==EINTR)continue;if(k<=0)break;got+=(size_t)k;}
-            if(got==n)valid=sc_dlc_measure(data,SC_DLC_EXPECTED_MANIFEST_SHA256,docs,external,bundle,sc_dlc_dynamic_packs,&sc_dlc_measured);
+            // A freshly imported directory can settle its metadata during the
+            // first scan. Retry once from a fresh measurement; every hash,
+            // identity, version and before/after stability check still applies.
+            for(unsigned attempt=0;got==n&&!valid&&attempt<2;attempt++)
+                valid=sc_dlc_measure(data,SC_DLC_EXPECTED_MANIFEST_SHA256,docs,external,bundle,sc_dlc_dynamic_packs,&sc_dlc_measured);
         }
         if(manifestFD>=0)close(manifestFD);if(bundle>=0)close(bundle);if(docs>=0)close(docs);if(external>=0)close(external);
     }
@@ -8787,7 +8791,7 @@ __attribute__((constructor)) static void sc_install_rebinds(void) {
     BOOL entryMatches = sc_main_uuid_ok(_dyld_get_image_header(0)) &&
         sc_safe_read(mainBase + 0x154b968ULL, actualEntry, sizeof actualEntry) == KERN_SUCCESS &&
         memcmp(actualEntry, offlineEntry, sizeof actualEntry) == 0;
-    SHIMLOG("Offline v1.33: EA USB adapter removed; launch environment not imported; activationImages=%u localInitPatch=%d", activationImages, entryMatches);
+    SHIMLOG("Offline v1.34: EA USB adapter removed; launch environment not imported; activationImages=%u localInitPatch=%d", activationImages, entryMatches);
     real__Exit = (void (*)(int))dlsym(RTLD_DEFAULT, "_Exit");
     real_getpwuid = (struct passwd *(*)(uid_t))dlsym(RTLD_DEFAULT, "getpwuid");
     real_getpwnam = (struct passwd *(*)(const char *))dlsym(RTLD_DEFAULT, "getpwnam");
@@ -8898,6 +8902,40 @@ static NSDictionary *sc_profile_load(void) {
     NSDictionary *p=obj;
     if (p.count!=4 || ![p[@"version"] isEqual:@1] || ![p[@"kind"] isEqual:@"local"] || ![p[@"local_instance_uuid"] isKindOfClass:NSString.class] || ![[NSUUID alloc] initWithUUIDString:p[@"local_instance_uuid"]] || ![sc_profile_valid_name(p[@"display_name"]) isEqual:p[@"display_name"]]) return nil;
     return p;
+}
+// Seed only a new local profile. Publishing with link() never replaces a
+// profile already saved on the device, including a concurrent first save.
+static BOOL sc_profile_seed_bundled(id value) {
+    NSString *name=sc_profile_valid_name(value);
+    if (!name) return NO;
+    name=name.precomposedStringWithCanonicalMapping;
+    if (!sc_profile_valid_name(name)) return NO;
+    NSString *path=sc_profile_path();
+    struct stat existing;
+    if (lstat(path.fileSystemRepresentation,&existing)==0 || errno!=ENOENT) return NO;
+    NSDictionary *profile=@{@"version":@1,@"kind":@"local",
+        @"local_instance_uuid":NSUUID.UUID.UUIDString.lowercaseString,@"display_name":name};
+    NSData *data=[NSJSONSerialization dataWithJSONObject:profile options:0 error:NULL];
+    if (!data || data.length>4096) return NO;
+    NSString *parent=path.stringByDeletingLastPathComponent;
+    if (![NSFileManager.defaultManager createDirectoryAtPath:parent withIntermediateDirectories:YES
+        attributes:@{NSFilePosixPermissions:@0700} error:NULL]) return NO;
+    NSString *temporary=[parent stringByAppendingPathComponent:
+        [@".initial-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+    int fd=open(temporary.fileSystemRepresentation,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600);
+    if (fd<0) return NO;
+    BOOL ready=YES;size_t written=0;
+    while (written<data.length) {
+        ssize_t count=write(fd,(const unsigned char *)data.bytes+written,data.length-written);
+        if (count<0 && errno==EINTR) continue;
+        if (count<=0) {ready=NO;break;}
+        written+=(size_t)count;
+    }
+    if (ready && fsync(fd)!=0) ready=NO;
+    if (close(fd)!=0) ready=NO;
+    BOOL published=ready && link(temporary.fileSystemRepresentation,path.fileSystemRepresentation)==0;
+    unlink(temporary.fileSystemRepresentation);
+    return published;
 }
 // Only the main-thread owner stages/publishes this process-lifetime history.
 // Rollback removes its exact unpublished object, never a later owner's entry.
@@ -9043,6 +9081,7 @@ static BOOL sc_profile_is_validated_shadow(uintptr_t vptr) {
 }
 static void sc_profile_startup_prepare(void) {
     sc_real_guard_release=(void(*)(uint64_t *))dlsym(RTLD_DEFAULT,"__cxa_guard_release");
+    sc_profile_seed_bundled(NSBundle.mainBundle.infoDictionary[@"SimsLocalDisplayName"]);
     NSDictionary *profile=sc_profile_load();if(profile)sc_profile_publish(profile[@"display_name"]);
     sc_profile_try_adapter(); // Prebuild immutable table even while service is not constructed.
 }

@@ -1,14 +1,14 @@
 {
   "architecture": "arm64",
-  "asset": "sims-0.4.1-macOS.zip",
-  "build": 5,
+  "asset": "sims-0.4.2-macOS.zip",
+  "build": 6,
   "bundleIdentifier": "dev.porttoios.mac",
   "components": {
-    "app": "0.4.1",
-    "fixes": "1.33",
-    "profiles": "sha256:1123d06d8dea783525750055545425aaae851c22671ca19c2cc6416635514766",
-    "runtime": "1.33",
-    "tools": "sha256:ae890c21f27ccff406d9bad344ed855537ac8739271ba1b50bb99c70e0af8276"
+    "app": "0.4.2",
+    "fixes": "1.34",
+    "profiles": "sha256:c634c4b7bb4431147684b28800a945a224b6176c6fcdfdc52ac825135ea85e33",
+    "runtime": "1.34",
+    "tools": "sha256:b594986a172ec9529e8f2ffc50c48c9bc1ed8070ea640e9c411373736db1b563"
   },
   "minimumMacOS": "14.0",
   "requiredFiles": [
@@ -22,11 +22,12 @@
     "Contents/Resources/Brand/sims-wordmark-light@3x.png",
     "Contents/Resources/MacModes/controller/sims4_modes",
     "Contents/Resources/MacModes/profiles/1.129.39.1230-arm64.json",
+    "Contents/Resources/MacModes/profiles/1.130.60.1230-arm64.json",
     "Contents/Resources/Sims4/SimsPackManifest.json",
     "Contents/Resources/Sims4/profile.json",
     "Contents/Resources/Sims4/runtime.zip"
   ],
   "schema": 1,
-  "sha256": "08db09ee0c5d29242958072aabd17939aadc11a8357f30a2ea5f0a3f8459ec5c",
-  "version": "0.4.1"
+  "sha256": "af916551872ba597e027e01c51c0a3643e37baa466149882c7b790343021883f",
+  "version": "0.4.2"
 }

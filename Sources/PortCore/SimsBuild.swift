@@ -25,12 +25,14 @@ extension PortEngine {
         if let source = plan.source {
             let freshSource = try inspectSimsSource(macApp: source.macAppURL, packsRoot: source.packsRootURL, profile: freshProfile)
             fresh = try planSimsBuild(source: freshSource, selectedPackIDs: Set(plan.selectedPackIDs),
-                                      profile: freshProfile, contentMode: plan.contentMode)
+                                      profile: freshProfile, contentMode: plan.contentMode,
+                                      localDisplayName: plan.localDisplayName)
         } else {
             guard plan.contentMode == .filesApp else { throw PortError.invalid("Für eingebettete Inhalte fehlt die Mac-Installation.") }
-            fresh = try planSimsRuntime(profile: freshProfile)
+            fresh = try planSimsRuntime(profile: freshProfile, localDisplayName: plan.localDisplayName)
         }
-        guard fresh.contentByteCount == plan.contentByteCount, fresh.contentFileCount == plan.contentFileCount,
+        guard fresh.localDisplayName == plan.localDisplayName,
+              fresh.contentByteCount == plan.contentByteCount, fresh.contentFileCount == plan.contentFileCount,
               fresh.inventoryFingerprint == plan.inventoryFingerprint else {
             throw PortError.invalid("Die Inhaltsauswahl hat sich verändert. Bitte erneut prüfen.")
         }
@@ -95,6 +97,9 @@ extension PortEngine {
               info["PortToIosBundledContent"] as? Bool == true else {
             throw PortError.invalid("Diese Runtime unterstützt den gebündelten Inhaltsmodus noch nicht.")
         }
+        guard info["SimsLocalProfileSeed"] as? Bool == true else {
+            throw PortError.invalid("Diese Runtime unterstützt den lokalen Spielnamen noch nicht. Bitte ein aktualisiertes Portierungsprofil verwenden.")
+        }
         let selected = Set(fresh.selectedPackIDs)
         let includesDiscovered = fresh.source?.packs.contains { selected.contains($0.id) && $0.origin == .discovered } ?? false
         guard !includesDiscovered || info["PortToIosDynamicPacks"] as? Bool == true else {
@@ -108,6 +113,7 @@ extension PortEngine {
             try fm.removeItem(at: content)
         }
         info["PortToIosBundledContent"] = fresh.contentMode == .embedded
+        info["SimsLocalDisplayName"] = fresh.localDisplayName
         try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: infoURL, options: .atomic)
         var records: [SimsContentRecord] = []
         if fresh.contentMode == .embedded {

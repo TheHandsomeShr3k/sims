@@ -1,0 +1,12 @@
+{
+  "full_count": 113,
+  "delta_count": 117,
+  "file_count": 5963,
+  "source_bytes_read": 454490,
+  "full_payload_hashes": false,
+  "stable_metadata_inventory": true,
+  "account_data_read": false,
+  "game_files_modified": false,
+  "manifest_sha256": "565cb1fcc8623712a14588617d162273e0f061722287fc5151281f2a7716703c",
+  "manifest_bytes": 567775
+}

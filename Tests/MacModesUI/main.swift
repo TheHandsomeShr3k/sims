@@ -75,6 +75,9 @@ struct MacModesUIRegression {
             if [ -e adoption-failure ]; then cat failure.json; exit 1; fi
             cp managed.json status.json
             cat success.json ;;
+          prepare|apply)
+            printf '%s\\n' "$@" > mode-arguments.log
+            cat success.json ;;
           *) cat failure.json; exit 1 ;;
         esac
         """
@@ -86,6 +89,13 @@ struct MacModesUIRegression {
                                           packsPath: root.appendingPathComponent("Packs").path,
                                           statePath: root.appendingPathComponent("State").path)
         try InstallationProfiles(selectedID: profile.id, profiles: [profile]).save(to: storage)
+        var legacyJSON = try JSONSerialization.jsonObject(with: Data(contentsOf: storage)) as! [String: Any]
+        var legacyProfiles = legacyJSON["profiles"] as! [[String: Any]]
+        legacyProfiles[0].removeValue(forKey: "localDisplayName")
+        legacyJSON["profiles"] = legacyProfiles
+        try JSONSerialization.data(withJSONObject: legacyJSON).write(to: storage)
+        check(try InstallationProfiles.load(from: storage).selected?.localDisplayName == "Spieler",
+              "Legacy profile JSON must default the local display name")
         let initialProfileData = try Data(contentsOf: storage)
         let model = MacModesModel(controllerURL: controller, profileStorageURL: storage)
         var externallyBusy = false
@@ -142,6 +152,40 @@ struct MacModesUIRegression {
         let finalProfileData = try Data(contentsOf: storage)
         check(model.selectedProfile == profile && finalProfileData == initialProfileData, "Import must preserve installation profiles")
         check(installationNotifications == 0, "Import does not change installed game files")
+        var availableStatus: [String: Any] = [
+            "type": "result", "ok": true, "version": "1.130.60.1230",
+            "current_mode": "online-original", "supported": true, "blockers": [],
+            "can_restore": false, "can_recover": false,
+            "prepared_modes": ["online-original", "offline-local"],
+            "prepared_display_names": ["offline-local": "Spieler"],
+            "modes": ["offline-local": ["available": true, "prepared": true]],
+            "preflight": ["prepare": ["ok": true], "apply": ["ok": true], "restore": ["ok": true]]
+        ]
+        try writeJSON(availableStatus, "status.json")
+        model.refreshStatus()
+        try await waitForIdle()
+        model.selectedMode = .offlineLocal
+        model.saveLocalDisplayName(" Alice ")
+        try await waitForIdle()
+        check(model.localDisplayName == "Alice" && !model.canApply,
+              "A changed name must invalidate the old preparation")
+        model.prepareSelected()
+        try await waitForIdle()
+        var modeArguments = try String(contentsOf: root.appendingPathComponent("mode-arguments.log"), encoding: .utf8)
+            .split(separator: "\n").map(String.init)
+        check(Array(modeArguments.suffix(6)) == ["prepare", "--mode", "offline-local", "--display-name", "Alice", "--json"],
+              "Prepare must transport the chosen name as a separate argument")
+        availableStatus["prepared_display_names"] = ["offline-local": "Alice"]
+        try writeJSON(availableStatus, "status.json")
+        model.refreshStatus()
+        try await waitForIdle()
+        check(model.canApply, "Matching prepared name must enable explicit apply")
+        model.applySelected()
+        try await waitForIdle()
+        modeArguments = try String(contentsOf: root.appendingPathComponent("mode-arguments.log"), encoding: .utf8)
+            .split(separator: "\n").map(String.init)
+        check(Array(modeArguments.suffix(6)) == ["apply", "--mode", "offline-local", "--display-name", "Alice", "--json"],
+              "Apply must transport the same chosen name")
         print("Mac mode adoption UI regression checks passed (\(english ? "EN" : "DE"))")
     }
 }

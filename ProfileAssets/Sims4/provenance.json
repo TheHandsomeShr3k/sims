@@ -1,5 +1,5 @@
 {
-  "runtime_version": "1.33",
+  "runtime_version": "1.34",
   "game_version": "1.129.39.1230",
   "original_files_preserved": 112,
   "original_files": 114,
@@ -10,12 +10,19 @@
   "added_files": [
     "GameData/PortToIosDataManifest.json"
   ],
-  "shim_sha256": "b0e3b548604a0dbd08f17d131ae461873468daa58c768b5966066e226016d364",
-  "runtime_archive_sha256": "796f4adf9740dd58afd63ca228dce3e59f253c7fe082d81f00baaf8256e822f1",
+  "shim_sha256": "b7cf94b080682385a10ed266cb440009a2a0d29c6d128c264672a6a7c9d6d9f6",
+  "runtime_archive_sha256": "d0876caa3313f64b5c9d6c457db352060230b5c5010f255b89c4aa44a0d17a51",
   "base_data_files": 74,
   "base_data_bytes": 20863624552,
   "native_pack_ids": 149,
   "dynamic_pack_discovery": true,
   "game_data_embedded_in_template": false,
-  "device_test": false
+  "device_test": false,
+  "local_profile_seed": true,
+  "previous_runtime_archive_sha256": "796f4adf9740dd58afd63ca228dce3e59f253c7fe082d81f00baaf8256e822f1",
+  "template_update_changed_entries": [
+    "Payload/TheSims4.app/Frameworks/SimsCompat.dylib",
+    "Payload/TheSims4.app/Info.plist"
+  ],
+  "bounded_catalog_retry": 1
 }

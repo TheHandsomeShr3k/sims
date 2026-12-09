@@ -52,7 +52,7 @@ def main():
             add_path(archive, item, 'sims-source/' + item.name)
         for folder in ('Sources', 'Tests', 'ProfileAssets', 'ResourceAssets', 'Release'):
             add_path(archive, ROOT / folder, 'sims-source/' + folder)
-        for folder, suffixes in [('scripts', {'.py', '.sh', '.swift'}), ('RuntimeSource', {'.py', '.h', '.m', '.patch'})]:
+        for folder, suffixes in [('scripts', {'.py', '.sh', '.swift'}), ('RuntimeSource', {'.py', '.h', '.m', '.patch', '.md'})]:
             for item in sorted((ROOT / folder).iterdir()):
                 if item.is_file() and item.suffix in suffixes:
                     add_path(archive, item, 'sims-source/' + folder + '/' + item.name)
