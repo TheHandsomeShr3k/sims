@@ -186,6 +186,25 @@ struct MacModesUIRegression {
             .split(separator: "\n").map(String.init)
         check(Array(modeArguments.suffix(6)) == ["apply", "--mode", "offline-local", "--display-name", "Alice", "--json"],
               "Apply must transport the same chosen name")
+        let beforeBackupFailure = try events()
+        model.beforeMutation = { _ in throw NSError(domain: "fixture-backup", code: 1) }
+        model.applySelected()
+        try await waitForIdle()
+        check(try events() == beforeBackupFailure, "A failed save backup must prevent controller mutation")
+        check(model.operationFailed, "Backup failure must remain visible")
+        var backupsCompleted = 0
+        model.beforeMutation = { _ in backupsCompleted += 1 }
+        availableStatus["current_mode"] = "offline-local"
+        try writeJSON(availableStatus, "status.json")
+        model.refreshStatus()
+        try await waitForIdle()
+        let beforeRepair = try events().count
+        check(model.canRepairCatalogue, "A validated offline installation enables catalogue repair")
+        model.repairCatalogue()
+        try await waitForIdle()
+        check(Array(try events().dropFirst(beforeRepair)) == ["prepare", "status", "apply", "status"],
+              "Repair must prepare, revalidate, back up, apply and revalidate without changing modes")
+        check(backupsCompleted == 1, "Repair must complete a save backup before applying")
         print("Mac mode adoption UI regression checks passed (\(english ? "EN" : "DE"))")
     }
 }

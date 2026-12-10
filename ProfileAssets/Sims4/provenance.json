@@ -1,5 +1,5 @@
 {
-  "runtime_version": "1.37",
+  "runtime_version": "1.38",
   "game_version": "1.130.60.1230",
   "native_preparation_sha256": "d781d4bea6dd3c9e574ff8c5fc3c3e1d333bd61ed8cd29c2adf1b235db2952a4",
   "source_main_sha256": "0dd2e32e5b1b2944332956bc2a1fb0009d403d368cfc855f832dd5fbcd1d5014",
@@ -14,7 +14,7 @@
     "Frameworks/lib-dynload/cython_utils.dylib": "9c78d3e3fff4dfe717dc2c5874ca343ad202d32206dd0965e6868ae0be242f78",
     "Frameworks/lib-dynload/pyexpat.dylib": "e4cd6306efc6cd291c28f72c572b664744cc5f24ebddc52da67fd6b04e54b015",
     "Frameworks/lib-dynload/unicodedata.dylib": "095a378f2785a5c25a8074064d2d8d63ef2757ac096bfa8ff2a1565026301991",
-    "Frameworks/SimsCompat.dylib": "293e5f41cc26630c2faa3e8a8ac432ce48a281e323de48db0cfbba5f011ec1da"
+    "Frameworks/SimsCompat.dylib": "3a7cd24736d56bf6b1d8cbeb51f0cdf62986298a968fdd0e5f37b8f3a1c9d7c2"
   },
   "changed_files": [
     "Info.plist",
@@ -29,13 +29,20 @@
     "Brand/sims-wordmark-dark@3x.png",
     "Brand/sims-wordmark-light@3x.png"
   ],
-  "shim_sha256": "b4d7ee37bf6b6edcdd773c7e9d3eea3f6ad552e91ed58e2137c3d2430c7df765",
-  "runtime_archive_sha256": "b37d1fbc336ddb02edc88a543f2d869237d2d2dc85ac461282d4e7dadee6ecdf",
+  "shim_sha256": "3a7cd24736d56bf6b1d8cbeb51f0cdf62986298a968fdd0e5f37b8f3a1c9d7c2",
+  "runtime_archive_sha256": "bfe0a155203e940aab1a14e7d4f163c8bcc606015324d67c80f1dbdcab4e272b",
   "base_data_files": 74,
   "base_data_bytes": 20911525796,
   "native_pack_ids": 149,
   "dynamic_pack_discovery": true,
   "game_data_embedded_in_template": false,
   "device_test": false,
-  "local_profile_seed": true
+  "local_profile_seed": true,
+  "previous_profile": {
+    "runtime": "1.38",
+    "archive_sha256": "e9f60ce35aa4a7072a7f8c3aaf572e9ac1afacdcda81e1e208b97c4c1492c92f",
+    "provenance_sha256": "27d19fd52ea046e2fdf170741791cf847adc10226c327b90bb114dc2ce177571"
+  },
+  "shim_build_sha256": "77c90f670bad1a7b81526249e94f060d376a4af658331fc3197a8ff0cc8765b6",
+  "native_validation_sha256": "765a29dd0b64898e3b8069952dc4dc5c98d6a07cf363ff55070fdc5891367f59"
 }

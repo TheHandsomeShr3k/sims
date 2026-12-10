@@ -41,7 +41,7 @@ def main():
     build_path = shim.parent / "build-report.json"
     build = json.loads(build_path.read_text())
     source = ROOT / "RuntimeSource/SimsCompat.m"
-    if build.get("version") != "1.37" or build.get("exit_code") != 0 or build.get("warnings") != 0 or build.get("dyld_validation_exit_code") != 0:
+    if build.get("version") != "1.38" or build.get("exit_code") != 0 or build.get("warnings") != 0 or build.get("dyld_validation_exit_code") != 0:
         raise ValueError("Shim build did not pass compiler and dyld checks")
     if build.get("source_sha256") != sha(source) or build.get("dylib_sha256") != sha(shim):
         raise ValueError("Shim/source changed since build")
@@ -50,7 +50,7 @@ def main():
         if candidate.name != header or sha(candidate) != digest:
             raise ValueError(f"Shim header changed since build: {header}")
     expected_headers = {"PortContentRoot.h", "PortContentNamespace.h", "PortDataValidation.h",
-                        "PortContentGuide.h", "PortPackDiscovery.h", "PortPackCatalog.h", "PortUIScale.h"}
+                        "PortContentGuide.h", "PortPackDiscovery.h", "PortPackCatalog.h", "PortUIScale.h", "PortCompanion.h"}
     if set(build.get("headers_sha256", {})) != expected_headers:
         raise ValueError("Incomplete shim header provenance")
     target = app / "Frameworks/SimsCompat.dylib"

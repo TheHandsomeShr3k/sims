@@ -7,6 +7,32 @@ import Testing
 struct SimsBuildTests {
     private func makeSUT() -> PortEngine { PortEngine() }
 
+    @Test("Export embeds validated display and touch preferences only in a capable runtime", .timeLimit(.minutes(1)))
+    func exportsCompanionPreferences() async throws {
+        let fixture = try SimsFixture(); defer { fixture.remove() }
+        let engine = makeSUT()
+        var preferences = CompanionPreferences()
+        preferences.phoneSize = 0.9; preferences.padSize = 1.1; preferences.zoom = 1.5
+        let oldProfile = try await engine.loadSimsProfile(at: fixture.profile)
+        let oldPlan = try await engine.planSimsRuntime(profile: oldProfile)
+        let output = fixture.root.appendingPathComponent("Configured.app")
+        await #expect(throws: PortError.self) {
+            try await engine.buildSimsApp(plan: oldPlan, to: output, preferences: preferences, onProgress: { _ in })
+        }
+        #expect(!FileManager.default.fileExists(atPath: output.path))
+        let infoURL = fixture.root.appendingPathComponent("template/Payload/TheSims4.app/Info.plist")
+        var info = try #require(PropertyListSerialization.propertyList(from: Data(contentsOf: infoURL), format: nil) as? [String: Any])
+        info["SimsCompanionSettings"] = true
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: infoURL)
+        try fixture.refreshProfile()
+        let profile = try await engine.loadSimsProfile(at: fixture.profile)
+        let plan = try await engine.planSimsRuntime(profile: profile)
+        let receipt = try await engine.buildSimsApp(plan: plan, to: output, preferences: preferences, onProgress: { _ in })
+        let saved = try JSONDecoder().decode(CompanionPreferences.self, from: Data(contentsOf: receipt.appURL.appendingPathComponent("BobaSettings.json")))
+        #expect(saved == preferences)
+        #expect(!(try await engine.inspect(app: receipt.appURL)).hasSignature)
+    }
+
     @Test("A verified mode-specific UI variant exports its actual base-data manifest", .timeLimit(.minutes(1)))
     func exportsVerifiedBaseVariant() async throws {
         let fixture = try SimsFixture()

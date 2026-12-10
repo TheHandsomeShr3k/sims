@@ -197,7 +197,7 @@ done:
 
 // Home is the app container, never the translated German alias. Returns ERROR on
 // any uncertain file; callers deliberately continue normal startup on ERROR.
-static inline SCUIScaleResult sc_port_ui_scale_prepare(const char *home, unsigned logical_width, unsigned logical_height) {
+static inline SCUIScaleResult sc_port_ui_scale_prepare_config(const char *home, unsigned logical_width, unsigned logical_height, unsigned requested_target, bool force) {
     int root = -1, docs = -1, ea = -1, game = -1, oldfd = -1, tmpfd = -1;
     char tmpname[64] = {0};
     char *source = NULL, *output = NULL;
@@ -215,7 +215,7 @@ static inline SCUIScaleResult sc_port_ui_scale_prepare(const char *home, unsigne
     if (game < 0) goto done;
     int v2 = sc_ui_marker(game, SC_UI_MARKER_V2);
     if (v2 < 0) goto done;
-    if (v2 == 1) { result = SC_UI_UNCHANGED; goto done; }
+    if (v2 == 1 && !force) { result = SC_UI_UNCHANGED; goto done; }
     int v1 = sc_ui_marker(game, SC_UI_MARKER_V1);
     if (v1 < 0) goto done;
     oldfd = openat(game, "Options.ini", O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC);
@@ -247,17 +247,17 @@ static inline SCUIScaleResult sc_port_ui_scale_prepare(const char *home, unsigne
     unsigned section_count = parsed.section_count;
     bool crlf = parsed.crlf;
     bool repair = false;
-    if (v1 == 1) {
+    if (v1 == 1 && !force) {
         unsigned old_target = 0;
         repair = existed && dpi.found && dpi.value == 0 && scale.found &&
             sc_ui_v1_origin(game, &parsed, &old_target) && scale.value == old_target;
         if (!repair) { result = SC_UI_UNCHANGED; (void)sc_ui_mark(game, SC_UI_MARKER_V2); goto done; }
-    } else if ((dpi.found && dpi.value != 1) || (scale.found && scale.value != 100)) {
+    } else if (!force && ((dpi.found && dpi.value != 1) || (scale.found && scale.value != 100))) {
         result = SC_UI_UNCHANGED; (void)sc_ui_mark(game, SC_UI_MARKER_V2); goto done;
     }
     // The game lays out AppKit windows in logical points. ResolutionWidth/Height
     // describe render pixels and must never override this UI reference height.
-    unsigned target = sc_ui_target(logical_width, logical_height);
+    unsigned target = requested_target ? requested_target : sc_ui_target(logical_width, logical_height);
     if (!target) goto done;
     const char *eol = crlf ? "\r\n" : "\n";
     size_t eol_len = crlf ? 2 : 1, outlen = 0;
@@ -335,5 +335,8 @@ done:
     if (docs >= 0) close(docs);
     if (root >= 0) close(root);
     return result;
+}
+static inline SCUIScaleResult sc_port_ui_scale_prepare(const char *home, unsigned width, unsigned height) {
+    return sc_port_ui_scale_prepare_config(home, width, height, 0, false);
 }
 #endif

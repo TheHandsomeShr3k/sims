@@ -5,6 +5,7 @@ import SwiftUI
 struct ContentView: View {
     @Bindable var model: AppModel
     @Bindable var macModel: MacModesModel
+    @Bindable var companion: CompanionModel
     @Bindable var updates: GitHubUpdatesModel
     @Bindable private var language = LanguageSettings.shared
     @State private var visibility = NavigationSplitViewVisibility.all
@@ -52,6 +53,7 @@ struct ContentView: View {
 
     @ViewBuilder private var page: some View {
         switch model.selection {
+        case .saves, .devices, .controls, .storage, .repair: CompanionView(model: companion, macModel: macModel, page: model.selection)
         case .macModes: MacModesView(model: macModel)
         case .installation: MacInstallationView(model: macModel)
         case .profiles: MacProfilesView(model: macModel)
@@ -74,6 +76,12 @@ struct ContentView: View {
                     section(L("Auf diesem Mac", "On this Mac"))
                     navigation(.macModes, L("Spielmodus", "Game mode"), "desktopcomputer")
                     navigation(.installation, L("Installation", "Installation"), "internaldrive")
+                    section(L("Dein Spiel", "Your game"))
+                    navigation(.saves, L("Spielstände", "Saves"), "externaldrive.badge.timemachine")
+                    navigation(.devices, L("Geräte", "Devices"), "ipad.and.iphone")
+                    navigation(.controls, L("Bildschirm & Touch", "Display & touch"), "hand.draw")
+                    navigation(.storage, L("Speicher", "Storage"), "internaldrive")
+                    navigation(.repair, L("Reparatur", "Repair"), "wrench.and.screwdriver")
                     section("PortToIos")
                     navigation(.project, L("Projekt", "Project"), "folder")
                     navigation(.packs, L("Inhalte & Packs", "Content & packs"), "shippingbox")

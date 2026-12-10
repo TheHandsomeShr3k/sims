@@ -1,3 +1,4 @@
+import PortCore
 import AppKit
 import SwiftUI
 
@@ -7,11 +8,12 @@ struct PortToIosApp: App {
     @State private var model = AppModel()
     @State private var macModel = MacModesModel()
     @State private var updates = GitHubUpdatesModel()
+    @State private var companion = CompanionModel()
     @State private var connected = false
 
     var body: some Scene {
         Window("sims.", id: "main") {
-            ContentView(model: model, macModel: macModel, updates: updates)
+            ContentView(model: model, macModel: macModel, companion: companion, updates: updates)
                 .frame(minWidth: 960, minHeight: 710)
                 .onAppear { connectModels() }
         }
@@ -49,10 +51,19 @@ struct PortToIosApp: App {
     private func connectModels() {
         guard !connected else { return }
         connected = true
-        model.externalOperationIsActive = { macModel.isBusy || updates.blocksQuit }
+        model.externalOperationIsActive = { macModel.isBusy || updates.blocksQuit || companion.busy || companion.preferencesDirty || !companion.preferencesReady }
         model.externalDisplayNameIsPending = { macModel.hasUnsavedDisplayName }
-        macModel.externalOperationIsActive = { model.isBusy || model.isPlanning || updates.blocksQuit }
-        updates.configureOperationGuard { model.isBusy || model.isPlanning || macModel.isBusy }
+        macModel.externalOperationIsActive = { model.isBusy || model.isPlanning || updates.blocksQuit || companion.busy }
+        updates.configureOperationGuard { model.isBusy || model.isPlanning || macModel.isBusy || companion.busy }
+        companion.externalBusy = { model.isBusy || model.isPlanning || macModel.isBusy || updates.blocksQuit }
+        companion.protectedPaths = { [macModel.selectedMacAppURL, macModel.selectedPacksURL] + [updates.staged?.directory, macModel.selectedProfile.map { URL(fileURLWithPath: $0.statePath) }].compactMap { $0 } }
+        model.exportPreferences = {
+            guard companion.preferencesReady, !companion.preferencesDirty else { throw PortError.invalid("Bitte Bildschirm- und Touch-Einstellungen speichern oder reparieren.") }
+            return companion.savedPreferences
+        }
+        model.onExportFinished = { companion.registerExport($0) }
+        macModel.beforeMutation = { reason in try await companion.automaticBackup(reason: reason) }
+        updates.beforeInstall = { try await companion.automaticBackup(reason: "Vor App-Update / before app update") }
         macModel.onProfileChanged = { app, packs in
             model.setLocalDisplayName(macModel.localDisplayName)
             guard FileManager.default.fileExists(atPath: app.path) else { return }
@@ -66,7 +77,7 @@ struct PortToIosApp: App {
             guard macModel.selectedMacAppURL != app || macModel.selectedPacksURL != packs else { return }
             macModel.adoptSource(app: app, packs: packs)
         }
-        lifecycle.isOperationActive = { model.isBusy || model.isPlanning || macModel.blocksQuit || updates.blocksQuit }
+        lifecycle.isOperationActive = { model.isBusy || model.isPlanning || macModel.blocksQuit || updates.blocksQuit || companion.busy }
         lifecycle.prepareForQuit = { updates.prepareForQuit() }
         lifecycle.attachWindowDelegates()
         macModel.start()
@@ -76,6 +87,11 @@ struct PortToIosApp: App {
 
     private func pageTitle(_ page: WorkspacePage) -> String {
         switch page {
+        case .saves: L("Spielstände", "Saves")
+        case .devices: L("Geräte", "Devices")
+        case .controls: L("Bildschirm & Touch", "Display & touch")
+        case .storage: L("Speicher", "Storage")
+        case .repair: L("Reparatur", "Repair")
         case .project: L("Projekt", "Project")
         case .packs: L("Inhalte & Packs", "Content & packs")
         case .fixes: L("Port-Fixes", "Port fixes")

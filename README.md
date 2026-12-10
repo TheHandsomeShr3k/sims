@@ -1,14 +1,27 @@
-# sims. · 0.4.4
+# sims. · 0.5.0
 
-[Release v0.4.4](https://github.com/TheHandsomeShr3k/sims/releases/tag/v0.4.4) · [Aktueller Stand](CURRENT_STATUS.md)
+[Release v0.5.0](https://github.com/TheHandsomeShr3k/sims/releases/tag/v0.5.0) · [Aktueller Stand](CURRENT_STATUS.md)
 
 Neue Installationen verwenden unter **Aktualisierungen** direkt das offizielle Repository `https://github.com/TheHandsomeShr3k/sims`. Eine gespeicherte andere Quelle oder ausdrücklich getrennte Update-Verbindung bleibt erhalten.
 
 **sims.** vereint die Mac-Spielmodi und **PortToIos** in einer nativen App für macOS 14 oder neuer auf Apple Silicon. Die gemeinsame Sidebar führt zu Spielmodus, Installation, Projekt, Inhalten, Port-Fixes, Export, Aktualisierungen und Profilen. Einen Ladezeiten-Bereich gibt es nicht mehr.
 
-Die Oberfläche verwendet den boba.-Stil mit Sims-Farben, Baloo-Schrift und einer Wortmarke mit Kristall als i-Punkt. **DE / EN** schaltet die Sprache der Mac-App um. Die vorbereitete iOS-Laufzeit **1.37** enthält ihre Dateien-App-Anleitung ebenfalls auf Deutsch und Englisch.
+Die Oberfläche verwendet den boba.-Stil mit Sims-Farben, Baloo-Schrift und einer Wortmarke mit Kristall als i-Punkt. **DE / EN** schaltet die Sprache der Mac-App um. Die vorbereitete iOS-Laufzeit **1.38** enthält ihre Dateien-App-Anleitung ebenfalls auf Deutsch und Englisch.
 
-Die Mac-Modi unterstützen **1.130.60.1230** und weiterhin **1.129.39.1230**. Das iOS-Port-Profil für **1.130.60.1230** und Laufzeit **1.37** ist vorbereitet. Es entfernt die zusätzliche Fragezeichen-Schaltfläche und passt automatische UI-Standardeinstellungen einmalig an die Bildschirmhöhe an; manuelle Werte bleiben erhalten. Der vollständige Export von **1.35** wurde privat und unsigniert in Google Drive ausgeliefert. Laufzeit 1.37 ist auf dem iPhone installiert; der korrigierte Skalierungswert ist übernommen. Der Nutzer hat bestätigt, dass der zuvor abgeschnittene CAS-Dialog vollständig sichtbar ist. Die vollständige neue IPA wird später aktualisiert. Gameplay, Speichern und erneutes Laden sind noch nicht vollständig getestet.
+Die Mac-Modi unterstützen **1.130.60.1230** und weiterhin **1.129.39.1230**. Das iOS-Port-Profil für **1.130.60.1230** und Laufzeit **1.38** ist vorbereitet. Es entfernt die zusätzliche Fragezeichen-Schaltfläche und passt automatische UI-Standardeinstellungen einmalig an die Bildschirmhöhe an; manuelle Werte bleiben erhalten. Der vollständige Export von **1.35** wurde privat und unsigniert in Google Drive ausgeliefert. Laufzeit 1.37 ist auf dem iPhone installiert; der korrigierte Skalierungswert ist übernommen. Der Nutzer hat bestätigt, dass der zuvor abgeschnittene CAS-Dialog vollständig sichtbar ist. Die vollständige neue IPA wird später aktualisiert. Gameplay, Speichern und erneutes Laden sind noch nicht vollständig getestet.
+
+## Neu in 0.5.0: Spielstände, Geräte und Einstellungen
+
+Die neuen Bereiche **Spielstände**, **Geräte**, **Bildschirm & Touch**, **Speicher** und **Reparatur** verwenden denselben Boba-Stil.
+
+- Spielstände manuell und automatisch vor Mac-Moduswechseln und durch sims. verwalteten App-Updates sichern; Wiederherstellen sichert den bisherigen Stand zusätzlich. Der gewählte `saves`-Ordner gilt für den aktuellen macOS-Benutzer. Externe EA-Updates werden nicht abgefangen.
+- Mac- und Geräte-Spielstände mit Datum, Prüfsummen und Konfliktanzeige vergleichen und einzelne Haushalte einschließlich ihrer Versionsdateien übertragen. Ein Geräteimport benötigt Laufzeit **1.38** und wird nach vollständiger Prüfung beim nächsten Spielstart atomar übernommen. Die alte Gerätefassung bleibt unter `Documents/BobaBackups` erhalten. Übertragung und bestätigte Übernahme sind getrennt sichtbar.
+- Verbundene iPhones/iPads, installierte Laufzeit und letzte erfolgreiche Übertragung anzeigen. Freier Gerätespeicher stammt aus der letzten Laufzeitmessung; deren Zeitpunkt wird angezeigt.
+- UI-Größe getrennt für iPhone/iPad sowie Scroll-Empfindlichkeit, Rechtsklick-Haltedauer, Zoom und Kameradrehung für Exporte speichern oder an ein geschlossenes Spiel auf dem Gerät senden. Automatisch bleibt Standard. Ein expliziter Skalierungs-Reset erfolgt einmalig; Touch-Änderungen setzen die Skalierung nicht zurück.
+- Registrierte Exporte, ältere Sicherungen sowie eigene temporäre Übertragungen und alte Update-Builds gezielt löschen. Die neueste Sicherung bleibt geschützt. Gelöschte belegte Bytes und gemessene Änderung des freien Speichers werden getrennt ausgewiesen.
+- Den Mac-Offline-Katalog prüfen und über den bestehenden abgesicherten Ablauf neu aufbauen. Bildschirm und Touch lassen sich separat zurücksetzen. Fehlende iOS-Spieldaten werden weiterhin konkret beim Start gemeldet und müssen aus der passenden Installation erneut übertragen werden.
+
+Gerätezugriff benötigt lokal installiertes Xcode, ein vertrautes Gerät und Entwicklermodus. Die übrigen Funktionen benötigen kein Xcode. Es gibt keinen automatischen Cloud-Upload von Spielständen. Sicherungen liegen unter `~/Library/Application Support/sims-companion/Backups`. Die vollständige private Cloud-IPA bleibt wie vereinbart zunächst bei Laufzeit 1.35.
 
 ## Mac verwalten und nach iOS exportieren
 
@@ -21,7 +34,7 @@ Beide Bereiche teilen die ausgewählte Mac-Installation und ihren Pack-Pfad. Ihr
 | Profile & Pfade | Verwaltet die lokalen Installations-, Pack- und Sicherungspfade. Ein Profilwechsel prüft die gewählte Quelle; er wendet keinen Spielmodus an. |
 | Aktualisierungen | Aktualisiert die gesamte Mac-App mit ihren integrierten Werkzeugen, Laufzeit, Profilen und Fixes. |
 
-Prüfungen und Exporte funktionieren lokal. Die fertige App benötigt kein separat installiertes Python, Homebrew oder Xcode und keinen Zugriff auf den ursprünglichen Entwicklungsordner. Die Prüfung von GitHub-Releases benötigt eine Internetverbindung.
+Prüfungen und Exporte funktionieren lokal. Mac-Modi und Exporte benötigen kein separat installiertes Python, Homebrew oder Xcode und keinen Zugriff auf den ursprünglichen Entwicklungsordner; die neuen Gerätefunktionen verwenden dagegen Xcode. Die Prüfung von GitHub-Releases benötigt eine Internetverbindung.
 
 ## Mac-Spielmodi
 

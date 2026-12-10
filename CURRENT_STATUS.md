@@ -1,6 +1,22 @@
 # sims. — aktueller Stand
 
-App **0.4.4, Build 8** für macOS 14 oder neuer auf Apple Silicon. Mac-Kompatibilitätsprofile: **1.130.60.1230** und **1.129.39.1230**. Das iOS-Port-Profil mit Laufzeit **1.37** ist für **1.130.60.1230** vorbereitet. Laufzeit 1.37 ist auf dem iPhone installiert; die Übernahme des korrigierten Skalierungswerts 179 ist bestätigt. Der Nutzer hat bestätigt, dass der zuvor abgeschnittene CAS-Dialog vollständig sichtbar ist. Der vollständige Export und der iPhone-Start von 1.35 bis zum Hauptmenü sind geprüft; das unsignierte IPA wurde privat in Google Drive ausgeliefert. Ein vollständiger Spieltest einschließlich Speichern und erneutem Laden ist noch offen.
+App **0.5.0, Build 9** für macOS 14 oder neuer auf Apple Silicon. Mac-Kompatibilitätsprofile: **1.130.60.1230** und **1.129.39.1230**. Das iOS-Port-Profil mit Laufzeit **1.38** ist für **1.130.60.1230** vorbereitet. Laufzeit 1.37 ist auf dem iPhone installiert; die Übernahme des korrigierten Skalierungswerts 179 ist bestätigt. Der Nutzer hat bestätigt, dass der zuvor abgeschnittene CAS-Dialog vollständig sichtbar ist. Der vollständige Export und der iPhone-Start von 1.35 bis zum Hauptmenü sind geprüft; das unsignierte IPA wurde privat in Google Drive ausgeliefert. Ein vollständiger Spieltest einschließlich Speichern und erneutem Laden ist noch offen.
+
+## Companion-Funktionen in 0.5.0 / 1.38
+
+Implementiert: Speicherverwaltung für registrierte Exporte, eigene temporäre Dateien, alte Update-Builds und ältere Sicherungen; manuelle und automatische Spielstandsicherung vor Mac-Moduswechseln und App-Updates durch sims.; Wiederherstellung mit zusätzlicher Sicherung; Mac↔Gerät-Spielstandvergleich und Übertragung einzelner Haushalte; Geräteübersicht; separate iPhone-/iPad-Größen und Touch-Einstellungen; Mac-Offline-Katalogreparatur sowie gezielter Bildschirm-/Touch-Reset.
+
+Geräteimporte werden zuerst in einen getrennten Eingang kopiert und zurückgelesen. Erst danach wird die Fertigmeldung übertragen. Die Laufzeit prüft Quell- und Ziel-Prüfsummen und tauscht den vorbereiteten Spielstandordner atomar aus. Der bisherige Ordner bleibt auf dem Gerät als Sicherung erhalten. Ein Konflikt verändert keine Spielstände und verhindert den normalen Spielstart nicht. Der Import wird beim nächsten Spielstart verarbeitet. Gespeicherte Einstellungen werden in neue Exporte eingebettet; für bestehende Geräte gibt es eine gesonderte Übertragung.
+
+65 Swift-Tests, zehn neue Foundation-Laufzeittests mit ASan/UBSan, 16 bestehende Skalierungstests, 1.442 Laufzeit-Assertions je stat-Variante und 93 native Prüfstellen bestehen. Die Mac-Modelltests bestehen auf Deutsch und Englisch einschließlich fehlgeschlagener Sicherung und der vollständigen Reparaturfolge Vorbereitung → Prüfung → Sicherung → Anwendung → Prüfung. Die Laufzeit kompiliert ohne Warnungen. Die Mac-Oberfläche wurde mit verbundenem iPhone geprüft: Gerät erkannt, Laufzeit gelesen, leere Spielstände korrekt verglichen; keine Übertragung ausgewählt und kein Spiel gestartet. Ein separater kleiner Verzeichnis-Rundlauf per Kabel stimmt bytegenau überein.
+
+Der vollständige unsignierte Geräte-App-Build mit 113 Packs und den neuen Einstellungen wurde geprüft; eine zusätzliche große IPA wurde nicht angelegt. Ein vollständiger Spieltest einschließlich echter Haushaltsübertragung, Laden und Speichern bleibt offen. Ein echtes iPad wurde nicht angeschlossen. Die iPad-Größen sind durch die bestehenden UIKit-Proben und neue Einstellungsprüfungen abgedeckt.
+
+Grenzen: Externe EA-Updates werden nicht vorab abgefangen. Gerätespeicher ist ein datierter Laufzeitmesswert. Die automatische Speicherbereinigung durchsucht keine fremden Projekte. Fehlende iOS-Spieldaten müssen aus einer passenden Installation erneut übertragen werden; die gezielte Katalogreparatur betrifft den Mac-Offline-Modus. Kein Cloud-Upload von Spielständen wurde eingerichtet.
+
+## Geräteinstallation 1.38
+
+Das vollständige App-Paket wurde separat mit dem vorhandenen Entwicklungszertifikat signiert. iOS hat das Update vor der Übernahme wegen fehlendem Gerätespeicher abgelehnt: 84.003.019.310 Bytes erforderlich, 36.068.040.836 Bytes einschließlich löschbarer Systemdaten verfügbar, 47.934.978.474 zusätzliche Bytes nötig. Die App-Liste bestätigt danach weiterhin Laufzeit 1.37. Das Spiel wurde nicht erneut geöffnet. Eine Neuinstallation nach gesonderter Freigabe oder mehr freier Gerätespeicher ist nötig, um 1.38 auf diesem Gerät zu nutzen.
 
 ## iPhone-Oberfläche in 1.37
 

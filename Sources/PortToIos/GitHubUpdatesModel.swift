@@ -17,8 +17,8 @@ final class GitHubUpdatesModel {
     var automaticChecks: Bool { didSet { defaults.set(automaticChecks, forKey: "updates.checks") } }
     var automaticDownloads: Bool { didSet { defaults.set(automaticDownloads, forKey: "updates.downloads") } }
     var installOnQuit: Bool { didSet { defaults.set(installOnQuit, forKey: "updates.installOnQuit") } }
-    var isBusy: Bool { phase == .checking || phase == .downloading }
-    var blocksQuit: Bool { phase == .downloading }
+    var isBusy: Bool { phase == .checking || phase == .downloading || preparingSaveBackup }
+    var blocksQuit: Bool { phase == .downloading || preparingSaveBackup }
     var isConfigured: Bool { repository != nil }
     var operationBusy: Bool { operationGuard?() ?? false }
     var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.4.3" }
@@ -61,6 +61,9 @@ final class GitHubUpdatesModel {
     @ObservationIgnored private var periodicTask: Task<Void, Never>?
     @ObservationIgnored private var operationGuard: (@MainActor () -> Bool)?
     @ObservationIgnored private var didStart = false
+    @ObservationIgnored var beforeInstall: (() async throws -> Void)?
+    private var preparingSaveBackup = false
+    @ObservationIgnored private var saveBackupReady = false
     @ObservationIgnored private var installerStarted = false
     @ObservationIgnored private var installerProcess: Process?
     private struct SavedUpdate: Codable { let repository: String; let staged: GitHubStagedUpdate }
@@ -160,6 +163,7 @@ final class GitHubUpdatesModel {
     func cancel() { task?.cancel() }
     func discardPreparedUpdate() {
         guard !isBusy, !installerStarted else { return }
+        saveBackupReady = false
         staged = nil; defaults.removeObject(forKey: "updates.stagedDirectory")
         errorMessage = nil; phase = repository == nil ? .unconfigured : .idle
         checkNow()
@@ -175,6 +179,17 @@ final class GitHubUpdatesModel {
         guard !blocksQuit, !operationBusy else { return false }
         guard installOnQuit, let staged else { task?.cancel(); return true }
         if installerStarted { return true }
+        if !saveBackupReady, let beforeInstall {
+            preparingSaveBackup = true
+            Task {
+                do {
+                    try await beforeInstall()
+                    preparingSaveBackup = false; saveBackupReady = true
+                    NSApp.terminate(nil)
+                } catch { preparingSaveBackup = false; show(error) }
+            }
+            return false
+        }
         do {
             let target = Bundle.main.bundleURL.standardizedFileURL.resolvingSymlinksInPath()
             guard target.pathExtension == "app", FileManager.default.isWritableFile(atPath: target.deletingLastPathComponent().path) else { throw GitHubUpdateError.targetNotWritable }
@@ -187,7 +202,7 @@ final class GitHubUpdatesModel {
             process.standardOutput = FileHandle.nullDevice; process.standardError = FileHandle.nullDevice
             try process.run(); installerProcess = process; installerStarted = true
             return true
-        } catch { installOnQuit = false; show(error); return false }
+        } catch { saveBackupReady = false; installOnQuit = false; show(error); return false }
     }
     private func restorePreparedUpdate() {
         guard let repository, let value = defaults.string(forKey: "updates.stagedDirectory") else { return }

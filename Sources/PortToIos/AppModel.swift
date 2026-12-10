@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 enum WorkspacePage: String, CaseIterable, Identifiable {
     case project = "Projekt", packs = "Inhalte", fixes = "Port-Fixes", export = "Export"
     case macModes = "Spielmodus", installation = "Installation", updates = "Updates", profiles = "Profile"
+    case saves = "Spielstände", devices = "Geräte", controls = "Bildschirm & Touch", storage = "Speicher", repair = "Reparatur"
     var id: String { rawValue }
     var symbol: String {
         switch self {
@@ -19,6 +20,11 @@ enum WorkspacePage: String, CaseIterable, Identifiable {
         case .installation: "internaldrive"
         case .updates: "arrow.triangle.2.circlepath"
         case .profiles: "person.crop.circle"
+        case .saves: "externaldrive.badge.timemachine"
+        case .devices: "ipad.and.iphone"
+        case .controls: "hand.draw"
+        case .storage: "internaldrive"
+        case .repair: "wrench.and.screwdriver"
         }
     }
 }
@@ -67,6 +73,8 @@ final class AppModel {
     @ObservationIgnored private var planID: UUID?
     @ObservationIgnored private var didStart = false
     @ObservationIgnored private let engine = PortEngine()
+    @ObservationIgnored var exportPreferences: () throws -> CompanionPreferences? = { nil }
+    @ObservationIgnored var onExportFinished: ((URL) -> Void)?
     @ObservationIgnored var externalOperationIsActive: () -> Bool = { false }
     @ObservationIgnored var externalDisplayNameIsPending: () -> Bool = { false }
     @ObservationIgnored var onMacSourceInspected: ((URL, URL) -> Void)?
@@ -402,7 +410,7 @@ final class AppModel {
             var exportError: Error?
             do {
                 if building, let plan {
-                    let receipt = try await engine.buildSims(plan: plan, to: destination, onProgress: progress)
+                    let receipt = try await engine.buildSims(plan: plan, to: destination, preferences: try exportPreferences(), onProgress: progress)
                     output = receipt.archiveURL
                 } else if let sourceURL {
                     output = try await engine.export(app: sourceURL, to: destination, onProgress: progress)
@@ -419,6 +427,7 @@ final class AppModel {
                 record(exportError, operation: operation, failureStatus: "Export nicht abgeschlossen")
             } else if let output {
                 lastExport = output
+                onExportFinished?(output)
                 status = "Archiv geprüft und exportiert"
                 activity.append("Fertig: \(output.lastPathComponent)")
             }

@@ -15,6 +15,7 @@
 #import <UIKit/UIKit.h>
 #include "PortContentGuide.h"
 #include "PortUIScale.h"
+#include "PortCompanion.h"
 #import <QuartzCore/QuartzCore.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <AudioToolbox/AudioToolbox.h>
@@ -3467,6 +3468,7 @@ typedef NS_ENUM(NSUInteger, SCFingerMode) { SCFingerIdle, SCFingerPending, SCFin
 @property(nonatomic,strong) SCFingerSample *scrollLast,*scrollTerminal,*scrollDeferredEnd;
 @property(nonatomic) NSUInteger scrollApplyDepth;
 @property(nonatomic) NSUInteger scrollRevision;
+@property(nonatomic) BOOL bobaHoldCancelled;
 @end
 @implementation SCFingerSession
 - (instancetype)init { if((self=[super init])) _contacts=[NSMutableDictionary new];return self; }
@@ -3705,13 +3707,13 @@ static BOOL sc_finger_event(SCFingerSession *s,NSUInteger phase,CGFloat change) 
     NSWindow *target=s.target;if(!target)return NO;NSUInteger generation=s.generation;
     NSEvent *event=[NSEvent new];event.type=30;event.phase=phase;
     // Apply user-requested 20% sensitivity only to output; keep raw pair baselines.
-    event.magnification=change*0.2;
+    event.magnification=change*0.2*sc_boba_number(@"zoom",1);
     event.timestamp=NSProcessInfo.processInfo.systemUptime;event.window=target;
     event.modifierFlags=s.owner.modifiers;sc_finger_dispatch(event);return s.generation==generation;
 }
 static BOOL sc_finger_rotate_event(SCFingerSession *s,float change) {
     NSWindow *target=s.target;if(!target)return NO;NSUInteger generation=s.generation;
-    NSEvent *event=[NSEvent new];event.type=18;event.phase=4;event.rotation=change;
+    NSEvent *event=[NSEvent new];event.type=18;event.phase=4;event.rotation=change*sc_boba_number(@"rotation",1);
     event.timestamp=NSProcessInfo.processInfo.systemUptime;event.window=target;
     event.modifierFlags=s.owner.modifiers;sc_finger_dispatch(event);return s.generation==generation;
 }
@@ -3765,7 +3767,18 @@ static void sc_finger_watch(SCFingerSession *s) {
         if(!current || current.generation!=generation ||
            (current.mode!=SCFingerPending && current.mode!=SCFingerSingle && current.mode!=SCFingerPinch && !sc_finger_scroll_mode(current)))return;
         if(!sc_finger_eligible(current) || (sc_finger_scroll_mode(current) && !sc_finger_scroll_check(current))){sc_input_cancel(current.owner);return;}
-        if(current.mode==SCFingerPending && !sc_finger_commit(current)){
+        SCFingerSample *sample=current.contacts[@(current.first)],*origin=current.origin;
+        if(sc_boba_number(@"rightClick",1) && !current.bobaHoldCancelled && current.mode==SCFingerPending && current.contacts.count==1 && sample && origin &&
+           NSProcessInfo.processInfo.systemUptime-origin.timestamp>=sc_boba_number(@"holdSeconds",0.6) &&
+           hypot(sample.localPoint.x-origin.localPoint.x,sample.localPoint.y-origin.localPoint.y)<8){
+            SCInputState *owner=current.owner;CGPoint point=sample.point,screen=sample.screenPoint;
+            NSUInteger flags=sample.flags;NSTimeInterval timestamp=NSProcessInfo.processInfo.systemUptime;
+            sc_input_cancel(owner);
+            if(sc_input_pointer(owner,2,point,screen,timestamp,1,flags,NO,NO))
+                sc_input_pointer(owner,0,point,screen,timestamp,1,flags,NO,YES);
+            return;
+        }
+        if(current.mode==SCFingerPending && (!sc_boba_number(@"rightClick",1) || current.bobaHoldCancelled) && !sc_finger_commit(current)){
             if(current.generation==generation)sc_finger_finish(current,16,NO);return;
         }
         if(current.generation==generation)sc_finger_watch(current);
@@ -4107,6 +4120,7 @@ static BOOL sc_finger_scroll_step(SCFingerSession *s,SCFingerSample *sample) {
     SCFingerSample *last=s.scrollLast;s.scrollLast=sample;
     CGPoint delta=CGPointMake(sample.localPoint.x-last.localPoint.x,sample.localPoint.y-last.localPoint.y);
     if(!isfinite(delta.x) || !isfinite(delta.y))return sc_finger_finish(s,16,NO);
+    delta.x*=sc_boba_number(@"sensitivity",1);delta.y*=sc_boba_number(@"sensitivity",1);
     if(delta.y==0)return YES;
     BOOL applied=NO;s.scrollApplyDepth++;
     @try {applied=sc_scroll_context_apply(context,p.target,delta);}
@@ -4326,6 +4340,8 @@ static BOOL sc_finger_touches(SCBackingView *view,NSSet<UITouch *> *touches,NSUI
             if(captured){sc_keyboard_game_primary_sample(view,identity.unsignedLongLongValue,CGPointZero,touch.timestamp,UITouchPhaseCancelled,2,NO);sc_input_cancel(state);return YES;}
             continue;
         }
+        if(type==6 && captured && s.origin &&
+           hypot(sample.localPoint.x-s.origin.localPoint.x,sample.localPoint.y-s.origin.localPoint.y)>=8)s.bobaHoldCancelled=YES;
         if(type==1 && !captured){
             if(s.contacts.count>=16){sc_input_cancel(state);s.overflow=YES;s.mode=SCFingerDrain;continue;}
             s.contacts[identity]=sample;[began addObject:sample];
@@ -4347,7 +4363,7 @@ static BOOL sc_finger_touches(SCBackingView *view,NSSet<UITouch *> *touches,NSUI
         [began sortUsingComparator:^NSComparisonResult(SCFingerSample *a,SCFingerSample *b){return a.timestamp<b.timestamp ? NSOrderedAscending : (a.timestamp>b.timestamp ? NSOrderedDescending : (a.identity<b.identity ? NSOrderedAscending:NSOrderedDescending));}];
         if(external || state.pointerButtons || state.touchIdentity || s.overflow){s.mode=SCFingerDrain;}
         else{
-            s.target=state.window;s.first=began.firstObject.identity;s.origin=began.firstObject;s.generation++;
+            s.target=state.window;s.first=began.firstObject.identity;s.origin=began.firstObject;s.bobaHoldCancelled=NO;s.generation++;
             s.mode=SCFingerPending;
             if(!sc_finger_eligible(s)||!sc_input_activate(state)){sc_finger_finish(s,16,NO);}
             else {
@@ -5337,6 +5353,10 @@ static BOOL g_content_health_ready;
     SCUIScaleResult uiScale = sc_port_ui_scale_prepare(NSHomeDirectory().fileSystemRepresentation,
                                                        (unsigned)uiPoints.width, (unsigned)uiPoints.height);
     SHIMLOG("ui-scale migration result=%d", (int)uiScale);
+    sc_boba_prepare(NSHomeDirectory(), NSBundle.mainBundle.bundlePath,
+                    (unsigned)uiPoints.width, (unsigned)uiPoints.height,
+                    UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad,
+                    NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"] ?: @"1.38");
 
     // What macOS NSApplicationMain does: instantiate the principal class (Info.plist NSPrincipalClass), then load
     // the main nib, whose top-level AppDelegate object becomes NSApp.delegate. iOS cannot load a macOS nib, so the

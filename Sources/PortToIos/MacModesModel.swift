@@ -49,6 +49,15 @@ final class MacModesModel {
     private var outcomeDE = "Bereit für die Statusprüfung."
     private var outcomeEN = "Ready to check the installation."
 
+    @ObservationIgnored var beforeMutation: ((String) async throws -> Void)?
+    @ObservationIgnored private var catalogueRepairPending = false
+    var canRepairCatalogue: Bool { currentModeID == MacGameMode.offlineLocal.rawValue && gate.canPrepare(MacGameMode.offlineLocal.rawValue) && !hasUnsavedDisplayName }
+    func repairCatalogue() {
+        guard canRepairCatalogue else { return }
+        selectedMode = .offlineLocal
+        catalogueRepairPending = true
+        prepareSelected()
+    }
     @ObservationIgnored var onProfileChanged: ((URL, URL) -> Void)?
     @ObservationIgnored var onInstallationChanged: ((URL, URL) -> Void)?
     @ObservationIgnored var externalOperationIsActive: () -> Bool = { false }
@@ -338,6 +347,15 @@ final class MacModesModel {
         if !preserveOutcome { setOutcome(de, en); operationFailed = false; diagnostic = "" }
         operationTask = Task { [weak self] in
             guard let self else { return }
+            if ["apply", "restore", "recover"].contains(command) {
+                do { try await beforeMutation?("Vor Moduswechsel / before mode change") }
+                catch {
+                    isBusy = false; activeOperation = nil; operationFailed = true; catalogueRepairPending = false
+                    setOutcome("Sicherung fehlgeschlagen. Der Wechsel wurde nicht ausgeführt.", "Backup failed. The mode was not changed.")
+                    diagnostic = error.localizedDescription
+                    return
+                }
+            }
             let execution = await MacModesControllerClient.execute(controller: controller, profile: profile, arguments: arguments) { [self] data in
                 Task { @MainActor [weak self] in
                     guard let self, self.activeOperation == id, self.isBusy,
@@ -390,6 +408,13 @@ final class MacModesModel {
                 setOutcome("Originalsicherung geprüft und übernommen. Die Verwaltung ist wieder eingerichtet; der Spielmodus wurde nicht gewechselt.", "Original backup verified and imported. Management is set up again; the game mode has not changed.")
             default: setOutcome("Vorgang abgeschlossen.", "Operation complete.")
             }
+        }
+        if catalogueRepairPending && !ok { catalogueRepairPending = false }
+        if catalogueRepairPending && isStatus && ok {
+            catalogueRepairPending = false
+            if canApply { applySelected(); return }
+            operationFailed = true
+            diagnostic = L("Katalog vorbereitet, aber die erneute Prüfung erlaubt keine Anwendung.", "Catalogue prepared, but revalidation does not permit applying it.")
         }
         // A failed mutation may leave a recoverable journal. Exactly one read-only
         // refresh follows; a failed refresh never retries itself or hides the failure.

@@ -50,7 +50,7 @@ def main():
     with zipfile.ZipFile(source_zip, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for item in [ROOT / 'Package.swift', ROOT / 'CURRENT_STATUS.md', *sorted(ROOT.glob('README*.md'))]:
             add_path(archive, item, 'sims-source/' + item.name)
-        for folder in ('Sources', 'Tests', 'ProfileAssets', 'ResourceAssets', 'Release'):
+        for folder in ('Sources', 'Tests', 'ProfileAssets', 'ResourceAssets', 'Release', 'docs'):
             add_path(archive, ROOT / folder, 'sims-source/' + folder)
         for folder, suffixes in [('scripts', {'.py', '.sh', '.swift'}), ('RuntimeSource', {'.py', '.h', '.m', '.patch', '.md'})]:
             for item in sorted((ROOT / folder).iterdir()):

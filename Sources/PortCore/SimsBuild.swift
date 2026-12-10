@@ -25,21 +25,21 @@ public struct SimsAppBuildReceipt: Sendable {
 private enum SimsOutputKind { case archive, app }
 
 extension PortEngine {
-    public func buildSims(plan: SimsBuildPlan, to destination: URL,
+    public func buildSims(plan: SimsBuildPlan, to destination: URL, preferences: CompanionPreferences? = nil,
                           onProgress: @escaping @Sendable (ExportEvent) -> Void) async throws -> SimsBuildReceipt {
-        let built = try await buildSimsStaged(plan: plan, to: destination, kind: .archive, onProgress: onProgress)
+        let built = try await buildSimsStaged(plan: plan, to: destination, kind: .archive, preferences: preferences, onProgress: onProgress)
         return SimsBuildReceipt(archiveURL: built.appURL, runtimeVersion: built.runtimeVersion,
                                 gameVersion: built.gameVersion, selectedPackIDs: built.selectedPackIDs,
                                 contentByteCount: built.contentByteCount, contentFileCount: built.contentFileCount,
                                 contentMode: built.contentMode)
     }
 
-    public func buildSimsApp(plan: SimsBuildPlan, to destination: URL,
+    public func buildSimsApp(plan: SimsBuildPlan, to destination: URL, preferences: CompanionPreferences? = nil,
                              onProgress: @escaping @Sendable (ExportEvent) -> Void) async throws -> SimsAppBuildReceipt {
-        try await buildSimsStaged(plan: plan, to: destination, kind: .app, onProgress: onProgress)
+        try await buildSimsStaged(plan: plan, to: destination, kind: .app, preferences: preferences, onProgress: onProgress)
     }
 
-    private func buildSimsStaged(plan: SimsBuildPlan, to destination: URL, kind: SimsOutputKind,
+    private func buildSimsStaged(plan: SimsBuildPlan, to destination: URL, kind: SimsOutputKind, preferences: CompanionPreferences?,
                                  onProgress: @escaping @Sendable (ExportEvent) -> Void) async throws -> SimsAppBuildReceipt {
         try Task.checkCancellation()
         onProgress(.init(stage: "Prüfen", message: "Portierungsprofil und ausgewählte Installation erneut prüfen …"))
@@ -139,6 +139,10 @@ extension PortEngine {
         let includesDiscovered = fresh.source?.packs.contains { selected.contains($0.id) && $0.origin == .discovered } ?? false
         guard !includesDiscovered || info["PortToIosDynamicPacks"] as? Bool == true else {
             throw PortError.invalid("Diese Runtime unterstützt automatisch erkannte Packs noch nicht. Bitte ein aktualisiertes Portierungsprofil verwenden.")
+        }
+        if let preferences {
+            guard info["SimsCompanionSettings"] as? Bool == true else { throw PortError.invalid("Für diese Einstellungen wird Laufzeit 1.38 benötigt.") }
+            try preferences.data().write(to: app.appendingPathComponent("BobaSettings.json"), options: .atomic)
         }
         let content = gameData.appending(path: "Content")
         if fm.fileExists(atPath: content.path) {

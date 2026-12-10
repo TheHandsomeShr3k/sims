@@ -17,7 +17,7 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 GAME_VERSION = "1.130.60.1230"
-RUNTIME_VERSION = "1.37"
+RUNTIME_VERSION = "1.38"
 INI_HASH = "4bedeb59f6356cfe82fd8bed9b43178cc5c523cfbb0d3a5964bbc7c287b90c15"
 MANIFEST_HASH = "565cb1fcc8623712a14588617d162273e0f061722287fc5151281f2a7716703c"
 ORIGINAL_UI_HASH = "f6b105ad6d8e63b10a8cca6d71f955b0afa927b64eef5169c6482ef16eab8ac7"
@@ -137,7 +137,7 @@ def main():
         shutil.copy2(manifest, app / "GameData/SimsPackManifest.json")
         info = dict(previous_info)
         info.update(CFBundleShortVersionString=RUNTIME_VERSION, CFBundleVersion=RUNTIME_VERSION,
-                    PortToIosBundledContent=True, PortToIosDynamicPacks=True, SimsLocalProfileSeed=True)
+                    PortToIosBundledContent=True, PortToIosDynamicPacks=True, SimsLocalProfileSeed=True, SimsCompanionSettings=True)
         info["UIAppFonts"] = sorted(set(info.get("UIAppFonts", [])) | {"Brand/BobaBaloo2.ttf"})
         (app / "Info.plist").write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_XML, sort_keys=False))
         runtime_files = [dict(item) for item in base_files]
