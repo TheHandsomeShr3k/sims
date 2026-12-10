@@ -369,7 +369,7 @@ def main():
     report["files"] = {(key if key == "TheSims4" else "Frameworks/" + key):
                        item["after"]["sha256"] for key, item in report["images"].items()}
     plist = plistlib.loads((output / "Info.plist").read_bytes())
-    plist["CFBundleVersion"] = plist["CFBundleShortVersionString"] = "1.35"
+    plist["CFBundleVersion"] = plist["CFBundleShortVersionString"] = "1.37"
     (output / "Info.plist").write_bytes(plistlib.dumps(plist, fmt=plistlib.FMT_XML, sort_keys=False))
     (parent / "native-build-report.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({"output": str(output), "images": len(report["images"]),

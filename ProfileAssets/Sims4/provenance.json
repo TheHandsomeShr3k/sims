@@ -1,5 +1,5 @@
 {
-  "runtime_version": "1.35",
+  "runtime_version": "1.37",
   "game_version": "1.130.60.1230",
   "native_preparation_sha256": "d781d4bea6dd3c9e574ff8c5fc3c3e1d333bd61ed8cd29c2adf1b235db2952a4",
   "source_main_sha256": "0dd2e32e5b1b2944332956bc2a1fb0009d403d368cfc855f832dd5fbcd1d5014",
@@ -29,8 +29,8 @@
     "Brand/sims-wordmark-dark@3x.png",
     "Brand/sims-wordmark-light@3x.png"
   ],
-  "shim_sha256": "293e5f41cc26630c2faa3e8a8ac432ce48a281e323de48db0cfbba5f011ec1da",
-  "runtime_archive_sha256": "7ba53fc0e5a2996ee1a3c9579cfd322ad113902e306bba3a857358d320d2910b",
+  "shim_sha256": "b4d7ee37bf6b6edcdd773c7e9d3eea3f6ad552e91ed58e2137c3d2430c7df765",
+  "runtime_archive_sha256": "b37d1fbc336ddb02edc88a543f2d869237d2d2dc85ac461282d4e7dadee6ecdf",
   "base_data_files": 74,
   "base_data_bytes": 20911525796,
   "native_pack_ids": 149,

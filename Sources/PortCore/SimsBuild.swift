@@ -12,9 +12,35 @@ public struct SimsBuildReceipt: Sendable {
     public let contentMode: SimsContentMode
 }
 
+public struct SimsAppBuildReceipt: Sendable {
+    public let appURL: URL
+    public let runtimeVersion: String
+    public let gameVersion: String
+    public let selectedPackIDs: [String]
+    public let contentByteCount: Int64
+    public let contentFileCount: Int
+    public let contentMode: SimsContentMode
+}
+
+private enum SimsOutputKind { case archive, app }
+
 extension PortEngine {
     public func buildSims(plan: SimsBuildPlan, to destination: URL,
                           onProgress: @escaping @Sendable (ExportEvent) -> Void) async throws -> SimsBuildReceipt {
+        let built = try await buildSimsStaged(plan: plan, to: destination, kind: .archive, onProgress: onProgress)
+        return SimsBuildReceipt(archiveURL: built.appURL, runtimeVersion: built.runtimeVersion,
+                                gameVersion: built.gameVersion, selectedPackIDs: built.selectedPackIDs,
+                                contentByteCount: built.contentByteCount, contentFileCount: built.contentFileCount,
+                                contentMode: built.contentMode)
+    }
+
+    public func buildSimsApp(plan: SimsBuildPlan, to destination: URL,
+                             onProgress: @escaping @Sendable (ExportEvent) -> Void) async throws -> SimsAppBuildReceipt {
+        try await buildSimsStaged(plan: plan, to: destination, kind: .app, onProgress: onProgress)
+    }
+
+    private func buildSimsStaged(plan: SimsBuildPlan, to destination: URL, kind: SimsOutputKind,
+                                 onProgress: @escaping @Sendable (ExportEvent) -> Void) async throws -> SimsAppBuildReceipt {
         try Task.checkCancellation()
         onProgress(.init(stage: "Prüfen", message: "Portierungsprofil und ausgewählte Installation erneut prüfen …"))
         let freshProfile = try loadSimsProfile(at: plan.profile.directoryURL)
@@ -36,8 +62,9 @@ extension PortEngine {
               fresh.inventoryFingerprint == plan.inventoryFingerprint else {
             throw PortError.invalid("Die Inhaltsauswahl hat sich verändert. Bitte erneut prüfen.")
         }
-        guard ["ipa", "zip"].contains(destination.pathExtension.lowercased()) else {
-            throw PortError.invalid("Bitte .ipa oder .zip als Dateiendung verwenden.")
+        guard kind == .app ? destination.pathExtension.lowercased() == "app" :
+                ["ipa", "zip"].contains(destination.pathExtension.lowercased()) else {
+            throw PortError.invalid(kind == .app ? "Bitte .app als Dateiendung verwenden." : "Bitte .ipa oder .zip als Dateiendung verwenden.")
         }
         let fm = FileManager.default
         let parent = try directory(destination.deletingLastPathComponent())
@@ -51,7 +78,15 @@ extension PortEngine {
             throw PortError.invalid("Die Zieldatei existiert bereits. Bitte einen neuen Namen wählen.")
         }
         let cloneCandidate = try supportsCloning(files: fresh.files, to: parent)
-        let required = cloneCandidate ? fresh.minimumFreeBytes : fresh.fullCopyFreeBytes
+        let required: Int64
+        if kind == .app {
+            let runtimeAndReserve = try simsBuildSum([freshProfile.runtimeArchiveByteCount,
+                                                       freshProfile.metadata.runtimeUncompressedBytes,
+                                                       64 * 1_024 * 1_024])
+            required = cloneCandidate ? runtimeAndReserve : try simsBuildSum([runtimeAndReserve, fresh.contentByteCount])
+        } else {
+            required = cloneCandidate ? fresh.minimumFreeBytes : fresh.fullCopyFreeBytes
+        }
         try requireFreeSpace(at: parent, bytes: required)
         let stage = parent.appending(path: ".porttoios-\(UUID().uuidString)")
         try fm.createDirectory(at: stage, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
@@ -138,7 +173,7 @@ extension PortEngine {
                                  completedBytes: 0, totalBytes: fresh.contentByteCount))
             }
             let rawArchiveBytes = fresh.contentByteCount + freshProfile.metadata.runtimeUncompressedBytes
-            let archiveReserve = rawArchiveBytes + rawArchiveBytes / 1_000 + 64 * 1_024 * 1_024
+            let archiveReserve = kind == .app ? 0 : rawArchiveBytes + rawArchiveBytes / 1_000 + 64 * 1_024 * 1_024
             for (index, item) in fresh.files.enumerated() {
                 try Task.checkCancellation()
                 let target = content.appending(path: item.relativeDestination)
@@ -168,12 +203,27 @@ extension PortEngine {
             try encoder.encode(manifest).write(to: content.appending(path: "PortToIosContentManifest.json"), options: .atomic)
         }
         try Task.checkCancellation()
-        let archived = try await finalizeStagedIOSApp(stagedApp: app, stage: stage, output: output, onProgress: onProgress)
-        return SimsBuildReceipt(archiveURL: archived, runtimeVersion: freshProfile.runtimeVersion,
+        let published: URL
+        if kind == .app {
+            published = try await finalizeStagedIOSAppBundle(stagedApp: app, output: output, onProgress: onProgress)
+        } else {
+            published = try await finalizeStagedIOSApp(stagedApp: app, stage: stage, output: output, onProgress: onProgress)
+        }
+        return SimsAppBuildReceipt(appURL: published, runtimeVersion: freshProfile.runtimeVersion,
                                 gameVersion: freshProfile.supportedGameVersion, selectedPackIDs: fresh.selectedPackIDs,
                                 contentByteCount: fresh.contentByteCount, contentFileCount: fresh.contentFileCount,
                                 contentMode: fresh.contentMode)
     }
+}
+
+private func simsBuildSum(_ values: [Int64]) throws -> Int64 {
+    var sum: Int64 = 0
+    for value in values {
+        let result = sum.addingReportingOverflow(value)
+        guard value >= 0, !result.overflow else { throw PortError.invalid("Der benötigte Speicherplatz ist ungültig.") }
+        sum = result.partialValue
+    }
+    return sum
 }
 
 private struct SimsBaseDataManifest: Codable {

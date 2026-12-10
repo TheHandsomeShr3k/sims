@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import Darwin
 
 public struct AppInspection: Sendable {
     public let url: URL
@@ -150,24 +151,7 @@ func finalizeStagedIOSApp(stagedApp: URL, stage: URL, output: URL,
                           onProgress: @escaping @Sendable (ExportEvent) -> Void) async throws -> URL {
     let fm = FileManager.default
     let payload = stage.appending(path: "Payload")
-    let staged = try inspectBundle(stagedApp)
-    guard staged.inspection.isDeviceIOS && staged.inspection.issues.isEmpty else {
-        throw PortError.invalid("Die Arbeitskopie ist kein gültiges iOS-Geräte-Bundle.")
-    }
-    onProgress(.init(stage: "Signatur", message: "Vorhandene Signaturen ausschließlich aus der Arbeitskopie entfernen …"))
-    for binary in staged.machos where binary.signed {
-        try Task.checkCancellation()
-        try await command("/usr/bin/codesign", ["--remove-signature", binary.url.path])
-    }
-    for entry in staged.entries.sorted(by: { $0.url.path.count > $1.url.path.count }) {
-        if entry.url.lastPathComponent == "_CodeSignature" || entry.url.lastPathComponent == "embedded.mobileprovision" {
-            if fm.fileExists(atPath: entry.url.path) { try fm.removeItem(at: entry.url) }
-        }
-    }
-    let unsigned = try inspectBundle(stagedApp)
-    guard unsigned.inspection.isDeviceIOS && !unsigned.inspection.hasSignature else {
-        throw PortError.invalid("Die Arbeitskopie enthält noch Signaturdaten; es wurde nichts veröffentlicht.")
-    }
+    let (staged, unsigned) = try await prepareUnsignedStagedIOSApp(stagedApp: stagedApp, onProgress: onProgress)
     let archive = stage.appending(path: "Export.zip")
     onProgress(.init(stage: "Verpacken", message: "Payload als unsigniertes IPA-Archiv komprimieren …"))
     let monitor = Task.detached(priority: .utility) {
@@ -220,6 +204,51 @@ func finalizeStagedIOSApp(stagedApp: URL, stage: URL, output: URL,
     try fm.linkItem(at: archive, to: output)
     onProgress(.init(stage: "Fertig", message: "\(output.lastPathComponent) wurde geprüft und exportiert. Separates Signieren und ein Gerätetest stehen noch aus."))
     return output
+}
+
+func finalizeStagedIOSAppBundle(stagedApp: URL, output: URL,
+                                onProgress: @escaping @Sendable (ExportEvent) -> Void) async throws -> URL {
+    _ = try await prepareUnsignedStagedIOSApp(stagedApp: stagedApp, onProgress: onProgress)
+    try Task.checkCancellation()
+    onProgress(.init(stage: "Verifizieren", message: "Unsigniertes iOS-App-Bundle prüfen …"))
+    try Task.checkCancellation()
+    // RENAME_EXCL publishes the complete directory in one step and never replaces
+    // a destination created by another process after the initial existence check.
+    let status = stagedApp.path.withCString { source in
+        output.path.withCString { target in
+            renameatx_np(AT_FDCWD, source, AT_FDCWD, target, UInt32(RENAME_EXCL))
+        }
+    }
+    guard status == 0 else {
+        throw PortError.invalid("Das App-Bundle konnte nicht ohne Überschreiben veröffentlicht werden (\(String(cString: strerror(errno)))).")
+    }
+    onProgress(.init(stage: "Fertig", message: "\(output.lastPathComponent) wurde geprüft und unsigniert exportiert. Separates Signieren und ein Gerätetest stehen noch aus."))
+    return output
+}
+
+private func prepareUnsignedStagedIOSApp(stagedApp: URL,
+                                         onProgress: @escaping @Sendable (ExportEvent) -> Void) async throws -> (BundleInspection, BundleInspection) {
+    let fm = FileManager.default
+    let staged = try inspectBundle(stagedApp)
+    guard staged.inspection.isDeviceIOS && staged.inspection.issues.isEmpty else {
+        throw PortError.invalid("Die Arbeitskopie ist kein gültiges iOS-Geräte-Bundle.")
+    }
+    onProgress(.init(stage: "Signatur", message: "Vorhandene Signaturen ausschließlich aus der Arbeitskopie entfernen …"))
+    for binary in staged.machos where binary.signed {
+        try Task.checkCancellation()
+        try await command("/usr/bin/codesign", ["--remove-signature", binary.url.path])
+    }
+    for entry in staged.entries.sorted(by: { $0.url.path.count > $1.url.path.count }) {
+        if entry.url.lastPathComponent == "_CodeSignature" || entry.url.lastPathComponent == "embedded.mobileprovision" {
+            if fm.fileExists(atPath: entry.url.path) { try fm.removeItem(at: entry.url) }
+        }
+    }
+    let unsigned = try inspectBundle(stagedApp)
+    guard unsigned.inspection.isDeviceIOS, unsigned.inspection.issues.isEmpty,
+          !unsigned.inspection.hasSignature, unsigned.machos.allSatisfy({ !$0.signed }) else {
+        throw PortError.invalid("Die Arbeitskopie enthält noch Signaturdaten; es wurde nichts veröffentlicht.")
+    }
+    return (staged, unsigned)
 }
 
 struct FileEntry {

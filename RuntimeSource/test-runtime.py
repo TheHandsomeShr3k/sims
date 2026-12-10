@@ -305,7 +305,11 @@ def main():
     assert '!g_port_base_ready' in SOURCE[host_start:host_end]
     assert '[self addContentGuideButton:vc]' in SOURCE[host_start:host_end]
     assert 'PortContentGuidePresent(presenter' in SOURCE
-    assert 'contentHelp.accessibilityLabel=@"Dateien und Inhalte: Anleitung"' in SOURCE
+    attach_start = SOURCE.index('static void sc_keyboard_profile_attach(SCBackingView *backing) {')
+    attach_end = SOURCE.index('static BOOL sc_keyboard_proxy_active(', attach_start)
+    attach = SOURCE[attach_start:attach_end]
+    assert 'questionmark.circle' not in attach and 'contentHelp' not in attach
+    assert 'UIAction *content=[UIAction actionWithTitle:@"Dateien & Inhalte …"' in attach
     start = SOURCE.index("static int sc_seed_open_directory(")
     end = SOURCE.index("\n__attribute__((constructor)) static void sc_install_rebinds(void)", start)
     catalog = SOURCE[SOURCE.index('#ifndef SC_DLC_CATALOG_H'):SOURCE.index('static const char sc_dlc_native_pack_ids[149][6];')]

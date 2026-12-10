@@ -14,6 +14,7 @@
 
 #import <UIKit/UIKit.h>
 #include "PortContentGuide.h"
+#include "PortUIScale.h"
 #import <QuartzCore/QuartzCore.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <AudioToolbox/AudioToolbox.h>
@@ -5331,6 +5332,12 @@ static BOOL g_content_health_ready;
         return YES;
     }
 
+    // AppKit window layout uses logical points; nativeBounds are render pixels.
+    CGSize uiPoints = UIScreen.mainScreen.bounds.size;
+    SCUIScaleResult uiScale = sc_port_ui_scale_prepare(NSHomeDirectory().fileSystemRepresentation,
+                                                       (unsigned)uiPoints.width, (unsigned)uiPoints.height);
+    SHIMLOG("ui-scale migration result=%d", (int)uiScale);
+
     // What macOS NSApplicationMain does: instantiate the principal class (Info.plist NSPrincipalClass), then load
     // the main nib, whose top-level AppDelegate object becomes NSApp.delegate. iOS cannot load a macOS nib, so the
     // nib's one relevant object is created here. The names come from custom keys (not NSPrincipalClass, which UIKit
@@ -9872,16 +9879,6 @@ static void sc_keyboard_profile_attach(SCBackingView *backing) {
     button.menu=[UIMenu menuWithTitle:@"" children:@[profile,content]];button.showsMenuAsPrimaryAction=NO;
     button.translatesAutoresizingMaskIntoConstraints=NO;[backing addSubview:button];
     [NSLayoutConstraint activateConstraints:@[[button.topAnchor constraintEqualToAnchor:backing.safeAreaLayoutGuide.topAnchor constant:8],[button.trailingAnchor constraintEqualToAnchor:backing.safeAreaLayoutGuide.trailingAnchor constant:-8],[button.heightAnchor constraintEqualToConstant:44],[button.widthAnchor constraintEqualToConstant:44]]];c.button=button;
-    UIButton *contentHelp=[UIButton buttonWithType:UIButtonTypeSystem];
-    [contentHelp setImage:[UIImage systemImageNamed:@"questionmark.circle"] forState:UIControlStateNormal];
-    contentHelp.backgroundColor=SCPortGuideSurface();contentHelp.tintColor=SCPortGuideGreen();contentHelp.layer.cornerRadius=18;
-    contentHelp.accessibilityLabel=@"Dateien und Inhalte: Anleitung";
-    [contentHelp addTarget:c action:@selector(showContentGuide) forControlEvents:UIControlEventTouchUpInside];
-    [contentHelp addTarget:c action:@selector(cancelInput) forControlEvents:UIControlEventTouchDown];
-    contentHelp.translatesAutoresizingMaskIntoConstraints=NO;[backing addSubview:contentHelp];
-    [NSLayoutConstraint activateConstraints:@[[contentHelp.topAnchor constraintEqualToAnchor:backing.safeAreaLayoutGuide.topAnchor constant:8],
-        [contentHelp.trailingAnchor constraintEqualToAnchor:button.leadingAnchor constant:-8],
-        [contentHelp.heightAnchor constraintEqualToConstant:44],[contentHelp.widthAnchor constraintEqualToConstant:44]]];
     button.accessibilityCustomActions=@[[[UIAccessibilityCustomAction alloc]initWithName:@"Profil bearbeiten" target:c selector:@selector(profileAccessibilityAction:)]];
     objc_setAssociatedObject(backing,@selector(sc_keyboard_profile_attach),c,OBJC_ASSOCIATION_RETAIN_NONATOMIC);[c start];
 }

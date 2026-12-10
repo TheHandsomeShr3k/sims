@@ -1,6 +1,14 @@
 # sims. — aktueller Stand
 
-App **0.4.3, Build 7** für macOS 14 oder neuer auf Apple Silicon. Mac-Kompatibilitätsprofile: **1.130.60.1230** und **1.129.39.1230**. Das iOS-Port-Profil mit Laufzeit **1.35** ist für **1.130.60.1230** vorbereitet. Der vollständige Export und der iPhone-Start bis zum Hauptmenü sind geprüft. Ein Spieltest einschließlich Speichern und erneutem Laden ist noch offen.
+App **0.4.4, Build 8** in Vorbereitung für macOS 14 oder neuer auf Apple Silicon. Mac-Kompatibilitätsprofile: **1.130.60.1230** und **1.129.39.1230**. Das iOS-Port-Profil mit Laufzeit **1.37** ist für **1.130.60.1230** vorbereitet. Laufzeit 1.37 ist auf dem iPhone installiert; die Übernahme des korrigierten Skalierungswerts 179 ist bestätigt. Die Sichtprüfung des CAS-Dialogs steht noch aus. Der vollständige Export und der iPhone-Start von 1.35 bis zum Hauptmenü sind geprüft; das unsignierte IPA wurde privat in Google Drive ausgeliefert. Ein vollständiger Spieltest einschließlich Speichern und erneutem Laden ist noch offen.
+
+## iPhone-Oberfläche in 1.37
+
+Die zusätzliche schwebende Fragezeichen-Schaltfläche entfällt. Die Dateien-Anleitung bleibt beim ersten Start einer App-Version und über das Tastatur-Kontextmenü erreichbar.
+
+Die automatische UI-Skalierung wird einmalig vor dem nativen Spielstart auf eine Referenzhöhe von mindestens 768 logischen UI-Einheiten eingestellt. Dazu werden ausschließlich die automatischen Standardwerte in `Options.ini` angepasst; die unveränderte Originaldatei wird als `Options.ini.porttoios-original` gesichert. Manuelle Skalierungswerte und spätere Änderungen bleiben erhalten. Renderauflösung, Retina-Ausgabe und Eingabekoordinaten werden nicht verändert. 14 Tests prüfen unter anderem Sicherung, Idempotenz, manuelle Werte und mehrdeutige Dateien. Der iOS-Build ist ohne Warnungen; die 1.442 Laufzeit-Assertions sowie 93 native Prüfstellen und 54 Profil-Slots bestehen.
+
+Für die Geräteinstallation kann PortCore das vollständige unsignierte App-Paket direkt erzeugen. Dieser Weg teilt Profil-, Inventar-, Datei- und Bundle-Prüfungen mit dem IPA-Export, berechnet aber den Platzbedarf ohne ZIP-Datei. Ein APFS-Klon vermeidet zusätzliche physische Kopien großer Spieldateien. Nur das Installationspaket wird separat signiert. 55 Swift-Tests bestehen, einschließlich des Vergleichs mit einem entpackten IPA, Abbruch, verändertem Quellbestand und Schutz bereits vorhandener Ausgaben. Die vollständige neue IPA wird später aktualisiert; der vorhandene private Drive-Stand ist 1.35.
 
 ## iOS-Port 1.130.60.1230
 
@@ -36,7 +44,7 @@ Online wurden Anwendung, Wiederherstellung und erneute Anwendung mit gültiger S
 
 Der abschließende Offline-Test mit Revision `local-collection-1.130-20261210-v3` erfolgte über den gebündelten Controller. Er bestätigte 113 gültige Packs ohne ungültigen Eintrag, 113 Produkte und 113 Collection-Einträge ohne Adapterfehler. „Spieler“ war statt des Platzhalters sichtbar, ebenso die DLC-Bilder; der Nutzer bestätigte den Beschreibungstext. EA lief dabei nicht. Die Testprogramme wurden anschließend beendet; Offline blieb aktiv. Der erste Integrationstest hatte einen nicht akzeptierten Marker-Schlüssel aufgedeckt; die gemeinsame Namensvalidierung und ein Regressionstest beheben diese Ursache.
 
-Für die neue App bestanden 49 Swift-Tests sowie 858 Assertions zur Datenvalidierung, 1.434 zur Pack-Erkennung, 1.442 zur Inhalts-Laufzeit und die Tests der lokalen Profil-Übernahme. Für den bisher veröffentlichten Stand bestanden außerdem die Mac-Oberflächenregression auf Deutsch und Englisch, 89 bisherige Python-Controller-/Transaktionstests, 9 Tests des 1.130-Controllers, 5 Rekonstruktions- und 3 Artwork-Tests sowie 63 Collection- und 13 Profil-/Markerfälle mit ASan/UBSan. Der alte 1.34-Laufzeitexport ohne Spieldaten war 49.862.920 Bytes groß. Diese Ergebnisse werden nicht als 1.35-Gerätetest ausgegeben.
+Für die veröffentlichte Laufzeit 1.35 bestanden 49 Swift-Tests sowie 858 Assertions zur Datenvalidierung, 1.434 zur Pack-Erkennung, 1.442 zur Inhalts-Laufzeit und die Tests der lokalen Profil-Übernahme. Für den bisher veröffentlichten Stand bestanden außerdem die Mac-Oberflächenregression auf Deutsch und Englisch, 89 bisherige Python-Controller-/Transaktionstests, 9 Tests des 1.130-Controllers, 5 Rekonstruktions- und 3 Artwork-Tests sowie 63 Collection- und 13 Profil-/Markerfälle mit ASan/UBSan. Der alte 1.34-Laufzeitexport ohne Spieldaten war 49.862.920 Bytes groß. Diese Ergebnisse werden nicht als 1.35-Gerätetest ausgegeben.
 
 Galerie, Käufe und ein geladener Spielstand wurden beim Mac-Test nicht geprüft. Nicht jedes der 113 Packs wurde einzeln geöffnet. Für die iOS-Laufzeit 1.35 sind Laden, Speichern und erneutes Laden eines Spielstands noch offen; Start, Inhaltsprüfung und einmalige Starthilfe sind auf dem iPhone bestätigt. Die Mac-App ist ad-hoc signiert und nicht notarisiert.
 

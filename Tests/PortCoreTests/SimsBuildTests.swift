@@ -319,6 +319,130 @@ struct SimsBuildTests {
         #expect(!FileManager.default.fileExists(atPath: failedOutput.path))
         #expect(try fixture.stageDirectories().isEmpty)
     }
+
+    @Test("Unsigned app bundle matches the unpacked full IPA and includes selected packs", .timeLimit(.minutes(1)))
+    func appBundleMatchesIPA() async throws {
+        let fixture = try SimsFixture()
+        defer { fixture.remove() }
+        let engine = makeSUT()
+        let profile = try await engine.loadSimsProfile(at: fixture.profile)
+        let source = try await engine.inspectSimsSource(macApp: fixture.mac, packsRoot: nil, profile: profile)
+        let plan = try await engine.planSimsBuild(source: source, selectedPackIDs: ["EP01", "SP01"], profile: profile)
+        let appOutput = fixture.root.appending(path: "device.app")
+        let appReceipt = try await engine.buildSimsApp(plan: plan, to: appOutput, onProgress: { _ in })
+        let ipaOutput = fixture.root.appending(path: "device.ipa")
+        _ = try await engine.buildSims(plan: plan, to: ipaOutput, onProgress: { _ in })
+        let unpacked = try fixture.unpack(ipaOutput, name: "device")
+        #expect(appReceipt.appURL == appOutput)
+        #expect(appReceipt.selectedPackIDs == ["EP01", "SP01"])
+        #expect(appReceipt.contentMode == .embedded)
+        #expect(try fixture.snapshot(appOutput) == fixture.snapshot(unpacked))
+        let inspection = try await engine.inspect(app: appOutput)
+        #expect(inspection.isDeviceIOS)
+        #expect(!inspection.hasSignature)
+        for item in plan.files {
+            #expect(try Data(contentsOf: appOutput.appending(path: "GameData/Content/" + item.relativeDestination)) == Data(contentsOf: item.sourceURL))
+        }
+        #expect(try fixture.stageDirectories().isEmpty)
+    }
+
+    @Test("Existing app output and changed source stay untouched with no staging residue")
+    func appBuildRejectsExistingOutputAndChangedSource() async throws {
+        let fixture = try SimsFixture()
+        defer { fixture.remove() }
+        let engine = makeSUT()
+        let profile = try await engine.loadSimsProfile(at: fixture.profile)
+        let source = try await engine.inspectSimsSource(macApp: fixture.mac, packsRoot: nil, profile: profile)
+        let plan = try await engine.planSimsBuild(source: source, selectedPackIDs: ["EP01"], profile: profile)
+        let output = fixture.root.appending(path: "existing.app")
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: false)
+        let marker = output.appending(path: "keep")
+        try Data("unchanged".utf8).write(to: marker)
+        await #expect(throws: PortError.self) { try await engine.buildSimsApp(plan: plan, to: output, onProgress: { _ in }) }
+        #expect(try Data(contentsOf: marker) == Data("unchanged".utf8))
+        let mutated = fixture.mac.appending(path: "Contents/Data/Client/base.package")
+        var bytes = try Data(contentsOf: mutated)
+        bytes[0] ^= 0x7f // The reviewed DBPF header is pinned by the source inventory.
+        try bytes.write(to: mutated)
+        let changedOutput = fixture.root.appending(path: "changed.app")
+        await #expect(throws: PortError.self) { try await engine.buildSimsApp(plan: plan, to: changedOutput, onProgress: { _ in }) }
+        #expect(!FileManager.default.fileExists(atPath: changedOutput.path))
+        #expect(try fixture.stageDirectories().isEmpty)
+    }
+
+    @Test("Cancellation after app staging begins leaves no output or work directory")
+    func cancelledAppBuildCleansUp() async throws {
+        let fixture = try SimsFixture()
+        defer { fixture.remove() }
+        let engine = makeSUT()
+        let profile = try await engine.loadSimsProfile(at: fixture.profile)
+        let plan = try await engine.planSimsRuntime(profile: profile)
+        let output = fixture.root.appending(path: "cancelled.app")
+        let task = Task {
+            try await engine.buildSimsApp(plan: plan, to: output, onProgress: { event in
+                if event.stage == "Runtime" { withUnsafeCurrentTask { $0?.cancel() } }
+            })
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(!FileManager.default.fileExists(atPath: output.path))
+        #expect(try fixture.stageDirectories().isEmpty)
+    }
+
+    @Test("A destination created during app verification is never replaced")
+    func appPublishRacePreservesNewDestination() async throws {
+        let fixture = try SimsFixture()
+        defer { fixture.remove() }
+        let engine = makeSUT()
+        let profile = try await engine.loadSimsProfile(at: fixture.profile)
+        let plan = try await engine.planSimsRuntime(profile: profile)
+        let output = fixture.root.appending(path: "raced.app")
+        let marker = output.appending(path: "keep")
+        await #expect(throws: PortError.self) {
+            try await engine.buildSimsApp(plan: plan, to: output, onProgress: { event in
+                if event.stage == "Verifizieren" {
+                    try? FileManager.default.createDirectory(at: output, withIntermediateDirectories: false)
+                    try? Data("other writer".utf8).write(to: marker)
+                }
+            })
+        }
+        #expect(try Data(contentsOf: marker) == Data("other writer".utf8))
+        #expect(try fixture.stageDirectories().isEmpty)
+    }
+
+    @Test("Cancellation at app verification stops before atomic publication")
+    func appVerificationCancellationCleansUp() async throws {
+        let fixture = try SimsFixture()
+        defer { fixture.remove() }
+        let engine = makeSUT()
+        let profile = try await engine.loadSimsProfile(at: fixture.profile)
+        let plan = try await engine.planSimsRuntime(profile: profile)
+        let output = fixture.root.appending(path: "verify-cancel.app")
+        let task = Task {
+            try await engine.buildSimsApp(plan: plan, to: output, onProgress: { event in
+                if event.stage == "Verifizieren" { withUnsafeCurrentTask { $0?.cancel() } }
+            })
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(!FileManager.default.fileExists(atPath: output.path))
+        #expect(try fixture.stageDirectories().isEmpty)
+    }
+
+    @Test("App staging failure removes its work directory without publishing")
+    func appBuildFailureAfterStagingCleansUp() async throws {
+        let fixture = try SimsFixture()
+        defer { fixture.remove() }
+        let engine = makeSUT()
+        let profileURL = fixture.profile.appending(path: "profile.json")
+        var metadata = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: profileURL)) as? [String: Any])
+        metadata["runtimeUncompressedBytes"] = (metadata["runtimeUncompressedBytes"] as! Int) + 1
+        try JSONSerialization.data(withJSONObject: metadata).write(to: profileURL)
+        let profile = try await engine.loadSimsProfile(at: fixture.profile)
+        let plan = try await engine.planSimsRuntime(profile: profile)
+        let output = fixture.root.appending(path: "invalid-runtime.app")
+        await #expect(throws: PortError.self) { try await engine.buildSimsApp(plan: plan, to: output, onProgress: { _ in }) }
+        #expect(!FileManager.default.fileExists(atPath: output.path))
+        #expect(try fixture.stageDirectories().isEmpty)
+    }
 }
 
 private struct SimsFixture {

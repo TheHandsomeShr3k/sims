@@ -32,11 +32,11 @@ def main():
     log = build.stdout + build.stderr
     (output / "build-output.log").write_text(log)
     report = {
-        "version": "1.35", "base_version": "1.34",
+        "version": "1.37", "base_version": "1.36",
         "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "source_sha256": sha(source / "SimsCompat.m"),
         "content_root_header_sha256": sha(source / "PortContentRoot.h"),
-        "headers_sha256": {name:sha(source / name) for name in ["PortContentRoot.h","PortContentNamespace.h","PortDataValidation.h","PortContentGuide.h","PortPackDiscovery.h","PortPackCatalog.h"]},
+        "headers_sha256": {name:sha(source / name) for name in ["PortContentRoot.h","PortContentNamespace.h","PortDataValidation.h","PortContentGuide.h","PortPackDiscovery.h","PortPackCatalog.h","PortUIScale.h"]},
         "command": command, "exit_code": build.returncode,
         "warnings": log.count("warning:"), "device_tested": False,
         "scope": "Sims 4 1.130.60.1230 native ABI and content profile. Local display-name seeding preserves existing on-device profiles."

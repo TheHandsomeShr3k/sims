@@ -1,14 +1,14 @@
-# sims. · 0.4.3 (Release-Vorbereitung)
+# sims. · 0.4.4 (Release-Vorbereitung)
 
-[Letztes veröffentlichtes Release v0.4.2](https://github.com/TheHandsomeShr3k/sims/releases/tag/v0.4.2) · [Aktueller Stand](CURRENT_STATUS.md)
+[Letztes veröffentlichtes Release v0.4.3](https://github.com/TheHandsomeShr3k/sims/releases/tag/v0.4.3) · [Aktueller Stand](CURRENT_STATUS.md)
 
 Neue Installationen verwenden unter **Aktualisierungen** direkt das offizielle Repository `https://github.com/TheHandsomeShr3k/sims`. Eine gespeicherte andere Quelle oder ausdrücklich getrennte Update-Verbindung bleibt erhalten.
 
 **sims.** vereint die Mac-Spielmodi und **PortToIos** in einer nativen App für macOS 14 oder neuer auf Apple Silicon. Die gemeinsame Sidebar führt zu Spielmodus, Installation, Projekt, Inhalten, Port-Fixes, Export, Aktualisierungen und Profilen. Einen Ladezeiten-Bereich gibt es nicht mehr.
 
-Die Oberfläche verwendet den boba.-Stil mit Sims-Farben, Baloo-Schrift und einer Wortmarke mit Kristall als i-Punkt. **DE / EN** schaltet die Sprache der Mac-App um. Die vorbereitete iOS-Laufzeit **1.35** enthält ihre Dateien-App-Anleitung ebenfalls auf Deutsch und Englisch.
+Die Oberfläche verwendet den boba.-Stil mit Sims-Farben, Baloo-Schrift und einer Wortmarke mit Kristall als i-Punkt. **DE / EN** schaltet die Sprache der Mac-App um. Die vorbereitete iOS-Laufzeit **1.37** enthält ihre Dateien-App-Anleitung ebenfalls auf Deutsch und Englisch.
 
-Die Mac-Modi unterstützen **1.130.60.1230** und weiterhin **1.129.39.1230**. Das iOS-Port-Profil für **1.130.60.1230** und Laufzeit **1.35** ist vorbereitet. Der vollständige Export mit allen Packs wurde erstellt und geprüft; die finale IPA-Aktualisierung wird vor der privaten Auslieferung erneut auf Archivintegrität geprüft. Auf dem iPhone sind 113 Packs gültig, und das Hauptmenü wurde erreicht. Gameplay, Speichern und erneutes Laden sind noch nicht getestet.
+Die Mac-Modi unterstützen **1.130.60.1230** und weiterhin **1.129.39.1230**. Das iOS-Port-Profil für **1.130.60.1230** und Laufzeit **1.37** ist vorbereitet. Es entfernt die zusätzliche Fragezeichen-Schaltfläche und passt automatische UI-Standardeinstellungen einmalig an die Bildschirmhöhe an; manuelle Werte bleiben erhalten. Der vollständige Export von **1.35** wurde privat und unsigniert in Google Drive ausgeliefert. Laufzeit 1.37 ist auf dem iPhone installiert; der korrigierte Skalierungswert ist übernommen. Die Sichtprüfung des CAS-Dialogs steht noch aus. Die vollständige neue IPA wird später aktualisiert. Gameplay, Speichern und erneutes Laden sind noch nicht vollständig getestet.
 
 ## Mac verwalten und nach iOS exportieren
 
@@ -114,7 +114,9 @@ Konfiguration, Release-Format und die Grenzen der Integritätsprüfung stehen in
 
 ## Laufzeit und Integrität
 
-Die Laufzeit **1.35** verbindet die bisherige iOS-Portierung mit der nativen Spielversion **1.130.60.1230**. Der neue Hauptprogrammcode, die geänderten Frameworks und die iOS-Metal-Bibliothek werden aus geprüften 1.130-Eingaben erzeugt. Die native Zuordnung für DLCs, UI, lokalen Namen und Eingabe wird gegen die tatsächlichen Programmbytes geprüft. Eine auf vier Bytes begrenzte Anpassung der Vollbild-Erkennung übernimmt die konfigurierte Auflösung und alle Grafikoptionen; die strikte native Ablehnung von Texturen mit Breite oder Höhe null bleibt bestehen. Die boba.-Dateien-App-Anleitung, die lokale Profilübernahme und die Bundle-ID bleiben Bestandteil des Ports. Ein vorhandenes lokales Profil wird beim Start nicht überschrieben.
+Die Laufzeit **1.37** verbindet die bisherige iOS-Portierung mit der nativen Spielversion **1.130.60.1230**. Der Hauptprogrammcode, die geänderten Frameworks und die iOS-Metal-Bibliothek werden aus geprüften 1.130-Eingaben erzeugt. Die native Zuordnung für DLCs, UI, lokalen Namen und Eingabe wird gegen die tatsächlichen Programmbytes geprüft. Eine auf vier Bytes begrenzte Anpassung der Vollbild-Erkennung übernimmt die konfigurierte Auflösung und alle Grafikoptionen; die strikte native Ablehnung von Texturen mit Breite oder Höhe null bleibt bestehen. Die boba.-Dateien-App-Anleitung, die lokale Profilübernahme und die Bundle-ID bleiben Bestandteil des Ports. Ein vorhandenes lokales Profil wird beim Start nicht überschrieben.
+
+Vor dem Spielstart passt 1.37 ausschließlich automatische UI-Standardeinstellungen an die logische Fensterhöhe an. Die ursprüngliche `Options.ini` wird vorher gesichert; alle anderen Werte und spätere manuelle Änderungen bleiben erhalten. Die Anleitung bleibt beim ersten Start einer Version und im Tastatur-Kontextmenü verfügbar. Die zusätzliche schwebende Fragezeichen-Schaltfläche entfällt.
 
 Die Port-Prüfung umfasst den unterstützten Programm-Fingerprint, `Default.ini`, das Laufzeitarchiv, die Grundspiel-Dateiliste und die Pack-Dateiliste. Pack-Dateigrößen, DBPF-Köpfe und die vollständigen Hashes kleiner Metadateien müssen passen. Große DBPF-Dateien werden anhand von Inventar, Dateigröße und Struktur geprüft; ihr gesamter Inhalt wird dabei nicht gehasht. Für `UI.package` werden die geprüfte Original- und Offline-Variante nur mit ihrem vollständigen SHA-256 akzeptiert.
 
@@ -139,10 +141,10 @@ Die Kompatibilitätsbibliothek lässt sich separat mit `python3 RuntimeSource/bu
 
 Für 1.35 bestanden Swift-Tests einschließlich der Fortschritts- und Abbruchfälle, **858 Assertions** zur Datenvalidierung, **1.434** zur Pack-Erkennung und **1.442** zur Inhalts-Laufzeit sowie Tests der lokalen Profil-Übernahme. Die native ABI wird zusätzlich gegen die tatsächlichen 1.130-Programmbytes geprüft. Diese Prüfungen bestätigen noch keinen vollständigen Spieltest auf dem Gerät.
 
-Für **1.35** wurde ein vollständiger Exportplan mit **113 von 113 Packs**, **5.937 Inhaltsdateien** und **83.838.383.695 Quellbytes** geprüft. Das zunächst erstellte unsignierte IPA umfasst rund **81,6 GB** und bestand die Archiv- und CRC-Prüfung; nach dem Einpflegen der finalen Laufzeit- und Brand-Dateien folgt eine erneute Archivprüfung. Auf einem iPhone wurden **113 Packs** als gültig gemessen. Mit dem ursprünglichen Wert `WindowedFullScreen=1` erschien beim ersten Start die boba.-Anleitung; beim zweiten Start öffnete sich das Hauptmenü von **1.130.60.1230**, ohne die Anleitung erneut automatisch einzublenden. Ein Orientierungstest umfasst elf Simulatorfälle.
+Für **1.35** wurde ein vollständiger Exportplan mit **113 von 113 Packs**, **5.937 Inhaltsdateien** und **83.838.383.695 Quellbytes** geprüft. Das finale unsignierte IPA umfasst rund **81,6 GB**, bestand die Archiv- und CRC-Prüfung und wurde privat in Google Drive hochgeladen. Auf einem iPhone wurden **113 Packs** als gültig gemessen. Mit dem ursprünglichen Wert `WindowedFullScreen=1` erschien beim ersten Start die boba.-Anleitung; beim zweiten Start öffnete sich das Hauptmenü von **1.130.60.1230**, ohne die Anleitung erneut automatisch einzublenden. Ein Orientierungstest umfasst elf Simulatorfälle.
 
 Der Swift-Prüflauf für die gemeinsame App umfasst auch gezielte Tests für Reihenfolge, Abbruch und unbekannte Archivgröße. Hinzu kommen Controller- und Dateitransaktionstests mit temporären APFS-Spielattrappen sowie **63 Collection-Fälle für 1.130 mit ASan/UBSan**. Den abschließenden Prüfstand und die separat durchgeführten Spieltests dokumentiert [CURRENT_STATUS.md](CURRENT_STATUS.md).
 
 Für **1.130** wurde der Online-Patch bis zum Hauptmenü mit 113 gültigen Packs und 113 bestätigten Collection-Einträgen geprüft. Galerie und ein geladener Spielstand sind damit noch nicht bestätigt. Die Port-Inhaltsprüfung bleibt vom Mac-Moduswechsel unabhängig.
 
-Automatisierte Paket- und Dateiprüfungen und das erreichte Hauptmenü ersetzen keinen Spieltest. Gameplay, Eingabe, Laden, Speichern und erneutes Laden stehen noch aus. Die finale Mac-App **0.4.3 Build 7** wurde gebaut und mit `codesign --verify --deep --strict` geprüft. Das private Archiv für Google Drive bleibt unsigniert; der Upload ist noch nicht bestätigt.
+Automatisierte Paket- und Dateiprüfungen und das erreichte Hauptmenü ersetzen keinen Spieltest. Gameplay, Eingabe, Laden, Speichern und erneutes Laden sind noch nicht vollständig geprüft. Für **1.37** bestehen die 14 UI-Einstellungstests, die 1.442 Laufzeit-Assertions und die 93 nativen Prüfstellen mit 54 Profil-Slots; der Build ist ohne Warnungen. Der aktuelle Auslieferungsstand steht in [CURRENT_STATUS.md](CURRENT_STATUS.md).
