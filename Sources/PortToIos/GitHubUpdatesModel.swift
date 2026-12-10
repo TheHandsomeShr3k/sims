@@ -21,8 +21,8 @@ final class GitHubUpdatesModel {
     var blocksQuit: Bool { phase == .downloading }
     var isConfigured: Bool { repository != nil }
     var operationBusy: Bool { operationGuard?() ?? false }
-    var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.4.2" }
-    var currentBuild: Int { (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String).flatMap(Int.init) ?? 6 }
+    var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.4.3" }
+    var currentBuild: Int { (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String).flatMap(Int.init) ?? 7 }
     var availableVersion: String? { staged?.manifest.version ?? candidate?.manifest.version }
     var repositoryLabel: String { repository?.canonical ?? L("Noch nicht verbunden", "Not connected yet") }
     var statusTitle: String {

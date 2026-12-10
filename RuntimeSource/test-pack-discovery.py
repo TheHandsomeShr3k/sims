@@ -2,6 +2,7 @@
 """Exercise dynamic pack snapshots using the actual existing DLC helpers."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -16,6 +17,15 @@ HARNESS = r'''
 #include <stdlib.h>
 #include <stdatomic.h>
 #include <dirent.h>
+#include <sys/stat.h>
+static int fixtureFstatat(int parent,const char *name,struct stat *result,int flags) {
+    int status=fstatat(parent,name,result,flags);
+    if(!status&&getenv("PORT_TEST_ZERO_NAMED_TIMES")){result->st_mtimespec=(struct timespec){0,0};result->st_ctimespec=(struct timespec){0,0};}
+    return status;
+}
+#define fstatat fixtureFstatat
+static void fixtureLog(const char *format,...) { (void)format; }
+#define SHIMLOG(...) fixtureLog(__VA_ARGS__)
 /* ACTUAL_HELPERS */
 #include "PortPackDiscovery.h"
 static unsigned checks;
@@ -190,16 +200,23 @@ def main():
     if build.returncode:
         print(build.stdout + build.stderr)
         return build.returncode
-    with tempfile.TemporaryDirectory(prefix="port-pack-discovery-") as temporary:
-        run = subprocess.run([str(binary), temporary], capture_output=True, text=True, timeout=60)
-    (OUTPUT / "pack-discovery-output.log").write_text(run.stdout + run.stderr)
-    if run.returncode:
-        print(run.stdout + run.stderr)
-        return run.returncode
-    report = json.loads(run.stdout)
+    runs = {}
+    for variant in ("native", "masked"):
+        environment = os.environ.copy()
+        environment.pop("PORT_TEST_ZERO_NAMED_TIMES", None)
+        if variant == "masked": environment["PORT_TEST_ZERO_NAMED_TIMES"] = "1"
+        with tempfile.TemporaryDirectory(prefix=f"port-pack-discovery-{variant}-") as temporary:
+            run = subprocess.run([str(binary), temporary], capture_output=True, text=True, timeout=60, env=environment)
+        (OUTPUT / f"pack-discovery-output-{variant}.log").write_text(run.stdout + run.stderr)
+        if run.returncode:
+            print(f"{variant}: {run.stdout}{run.stderr}")
+            return run.returncode
+        runs[variant] = json.loads(run.stdout)
+    report = runs["native"]
     report.update(header_sha256=hashlib.sha256((ROOT / "PortPackDiscovery.h").read_bytes()).hexdigest(),
                   helper_source_sha256=hashlib.sha256(helpers.encode()).hexdigest(),
                   sanitizers=["address", "undefined"], fixture_only=True, game_or_device_launched=False,
+                  named_stat_variants={key:{"passed":value["passed"],"assertions":value["assertions"]} for key,value in runs.items()},
                   package_body_hashed=False)
     (OUTPUT / "pack-discovery-report.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))

@@ -1,14 +1,14 @@
-# sims. · 0.4.2
+# sims. · 0.4.3 (Release-Vorbereitung)
 
-[Release v0.4.2 herunterladen](https://github.com/TheHandsomeShr3k/sims/releases/tag/v0.4.2) · [Aktueller Stand](CURRENT_STATUS.md)
+[Letztes veröffentlichtes Release v0.4.2](https://github.com/TheHandsomeShr3k/sims/releases/tag/v0.4.2) · [Aktueller Stand](CURRENT_STATUS.md)
 
 Neue Installationen verwenden unter **Aktualisierungen** direkt das offizielle Repository `https://github.com/TheHandsomeShr3k/sims`. Eine gespeicherte andere Quelle oder ausdrücklich getrennte Update-Verbindung bleibt erhalten.
 
 **sims.** vereint die Mac-Spielmodi und **PortToIos** in einer nativen App für macOS 14 oder neuer auf Apple Silicon. Die gemeinsame Sidebar führt zu Spielmodus, Installation, Projekt, Inhalten, Port-Fixes, Export, Aktualisierungen und Profilen. Einen Ladezeiten-Bereich gibt es nicht mehr.
 
-Die Oberfläche verwendet den boba.-Stil mit Sims-Farben, Baloo-Schrift und einer Wortmarke mit Kristall als i-Punkt. **DE / EN** schaltet die Sprache der Mac-App um. Die integrierte iOS-Laufzeit **1.34** enthält ihre Dateien-App-Anleitung ebenfalls auf Deutsch und Englisch.
+Die Oberfläche verwendet den boba.-Stil mit Sims-Farben, Baloo-Schrift und einer Wortmarke mit Kristall als i-Punkt. **DE / EN** schaltet die Sprache der Mac-App um. Die vorbereitete iOS-Laufzeit **1.35** enthält ihre Dateien-App-Anleitung ebenfalls auf Deutsch und Englisch.
 
-Die Mac-Modi unterstützen **1.130.60.1230** und weiterhin **1.129.39.1230**. Das separate iOS-Port-Profil bleibt bei **1.129.39.1230** und Laufzeit **1.34**.
+Die Mac-Modi unterstützen **1.130.60.1230** und weiterhin **1.129.39.1230**. Das iOS-Port-Profil für **1.130.60.1230** und Laufzeit **1.35** ist vorbereitet. Der vollständige Export mit allen Packs wurde erstellt und geprüft; die finale IPA-Aktualisierung wird vor der privaten Auslieferung erneut auf Archivintegrität geprüft. Auf dem iPhone sind 113 Packs gültig, und das Hauptmenü wurde erreicht. Gameplay, Speichern und erneutes Laden sind noch nicht getestet.
 
 ## Mac verwalten und nach iOS exportieren
 
@@ -55,7 +55,7 @@ Ein kleines Laufzeit-IPA enthält diese Spieldaten nicht. Nur die **Ordnerauswah
 
 Die Mac-App exportiert die integrierte Port-Laufzeit als kleines, unsigniertes IPA/ZIP ohne Spieldaten. Dafür muss beim Export noch kein Mac-Spielordner ausgewählt sein.
 
-Nach dem Signieren und Installieren kopierst du die benötigten Data-Dateien und gewünschten Pack-/Delta-Paare aus der kompatiblen Mac-Installation in die sichtbaren Ordner der iOS-App. Die Anleitung ist in der Mac-App und in der iOS-Laufzeit verfügbar.
+Nach dem Signieren und Installieren kopierst du die benötigten Data-Dateien und gewünschten Pack-/Delta-Paare aus der kompatiblen Mac-Installation in die sichtbaren Ordner der iOS-App. Die boba.-Anleitung erscheint in der iOS-Laufzeit einmal pro Laufzeitversion beziehungsweise Anleitung-Update automatisch; über **Hilfe zu Dateien & Inhalten** bleibt sie jederzeit erreichbar.
 
 ### Inhalte ins IPA einbauen
 
@@ -73,6 +73,8 @@ Bei beiden Varianten bleiben Spielstände und Mods im Dokumentenordner der iOS-A
 4. Unter **Export** die gewünschte Variante und einen neuen Zielnamen mit `.zip` oder `.ipa` wählen. Beide enthalten dieselbe IPA-Struktur unter `Payload`; ZIP ist voreingestellt.
 5. Das Ergebnis mit dem eigenen Signierungsverfahren signieren und auf dem Gerät installieren.
 6. Beim kleinen Laufzeit-IPA die vollständigen Data-Dateien und gewünschten Pack-/Delta-Paare über die Dateien-App hinzufügen. Alle Kopiervorgänge abschließen und das Spiel anschließend vollständig neu starten.
+
+Bei eingebauten Inhalten zeigt **Datenübernahme** die tatsächlich geprüften und kopierten Bytes samt Prozentwert und aktueller Datei. Beim Verpacken wächst die Anzeige mit den tatsächlich geschriebenen Archivbytes; die Gesamtdauer und Archivgröße bleiben unbekannt. Die anschließende Archivprüfung zeigt einen laufenden, unbestimmten Fortschritt. Der Verlauf erhält Phasenmeldungen, aber keine Meldung für jeden Kopierschritt.
 
 Ein vorhandener gültiger iOS-Gerätebuild kann unter **Projekt** direkt als `.app` ausgewählt und unsigniert exportiert werden. Dabei bleibt sein vorhandener Laufzeitstand erhalten.
 
@@ -112,9 +114,9 @@ Konfiguration, Release-Format und die Grenzen der Integritätsprüfung stehen in
 
 ## Laufzeit und Integrität
 
-Die Laufzeit **1.34** übernimmt den vor dem Export gewählten Namen beim ersten Start eines lokalen Profils. Ein bereits auf dem Gerät gespeichertes Profil bleibt erhalten. Sie führt die Basis aus **1.30**, die Datenquellen und Importanleitung aus **1.31**, die automatische Pack-Erkennung aus **1.32** und die deutsche und englische Geräteanleitung aus **1.33** weiter. Die vorhandenen Anpassungen für lokalen Betrieb, Eingabe, Scrollen, Audio und die Loader-Korrektur aus **1.28.1** bleiben enthalten. Spiel-Bundle-ID und Speicherpfade bleiben erhalten.
+Die Laufzeit **1.35** verbindet die bisherige iOS-Portierung mit der nativen Spielversion **1.130.60.1230**. Der neue Hauptprogrammcode, die geänderten Frameworks und die iOS-Metal-Bibliothek werden aus geprüften 1.130-Eingaben erzeugt. Die native Zuordnung für DLCs, UI, lokalen Namen und Eingabe wird gegen die tatsächlichen Programmbytes geprüft. Eine auf vier Bytes begrenzte Anpassung der Vollbild-Erkennung übernimmt die konfigurierte Auflösung und alle Grafikoptionen; die strikte native Ablehnung von Texturen mit Breite oder Höhe null bleibt bestehen. Die boba.-Dateien-App-Anleitung, die lokale Profilübernahme und die Bundle-ID bleiben Bestandteil des Ports. Ein vorhandenes lokales Profil wird beim Start nicht überschrieben.
 
-Die Port-Prüfung umfasst den unterstützten Programm-Fingerprint, `Default.ini`, das Laufzeitarchiv, die Grundspiel-Dateiliste und die ursprüngliche Pack-Dateiliste. Pack-Dateigrößen, DBPF-Köpfe und die vollständigen Hashes kleiner Metadateien müssen passen. Große DBPF-Dateien werden anhand von Inventar, Dateigröße und Struktur geprüft; ihr gesamter Inhalt wird dabei nicht gehasht. Das ursprüngliche Pack-Manifest bleibt unverändert.
+Die Port-Prüfung umfasst den unterstützten Programm-Fingerprint, `Default.ini`, das Laufzeitarchiv, die Grundspiel-Dateiliste und die Pack-Dateiliste. Pack-Dateigrößen, DBPF-Köpfe und die vollständigen Hashes kleiner Metadateien müssen passen. Große DBPF-Dateien werden anhand von Inventar, Dateigröße und Struktur geprüft; ihr gesamter Inhalt wird dabei nicht gehasht. Für `UI.package` werden die geprüfte Original- und Offline-Variante nur mit ihrem vollständigen SHA-256 akzeptiert.
 
 Große Inhalte werden nach Möglichkeit per APFS-Dateiklon übernommen. Andernfalls wird der zusätzliche Kopierbedarf berücksichtigt. Das Archiv wird vor seiner Ausgabe geprüft; Abbruch und Fehler entfernen die temporären Dateien. Die 113 vollständig erfassten Packs samt Updates umfassen etwa **62,92 GB**, das Grundspiel weitere **20,86 GB**. Die tatsächliche Archivgröße hängt von der Kompression ab.
 
@@ -135,12 +137,12 @@ Die Kompatibilitätsbibliothek lässt sich separat mit `python3 RuntimeSource/bu
 
 ## Prüfstand
 
-Die Laufzeitprüfungen mit **115 Testfällen und 3.684 Assertions** sowie Address-/Undefined-Behavior-Sanitizern sind bestanden.
+Für 1.35 bestanden Swift-Tests einschließlich der Fortschritts- und Abbruchfälle, **858 Assertions** zur Datenvalidierung, **1.434** zur Pack-Erkennung und **1.442** zur Inhalts-Laufzeit sowie Tests der lokalen Profil-Übernahme. Die native ABI wird zusätzlich gegen die tatsächlichen 1.130-Programmbytes geprüft. Diese Prüfungen bestätigen noch keinen vollständigen Spieltest auf dem Gerät.
 
-Der kleine Laufzeitexport mit **1.34** wurde ohne ausgewählten Spielordner erfolgreich erstellt: **49.862.920 Bytes**, ohne eingebaute Spieldaten. Der gewählte Name „Profiltest“ und die Unterstützung für den lokalen Anfangsnamen wurden in der exportierten `Info.plist` überprüft. Die vorhandene Inhaltsprüfung bestätigt 113 vollständige Packs samt Updates und insgesamt 5.937 Inhaltsdateien. Die Inhaltsübernahme mit synthetischen Testdateien wurde im aktuellen Gesamtlauf bytegenau geprüft. Ein vollständiger Export der rund 84 GB Spieldaten wurde dabei nicht durchgeführt.
+Für **1.35** wurde ein vollständiger Exportplan mit **113 von 113 Packs**, **5.937 Inhaltsdateien** und **83.838.383.695 Quellbytes** geprüft. Das zunächst erstellte unsignierte IPA umfasst rund **81,6 GB** und bestand die Archiv- und CRC-Prüfung; nach dem Einpflegen der finalen Laufzeit- und Brand-Dateien folgt eine erneute Archivprüfung. Auf einem iPhone wurden **113 Packs** als gültig gemessen. Mit dem ursprünglichen Wert `WindowedFullScreen=1` erschien beim ersten Start die boba.-Anleitung; beim zweiten Start öffnete sich das Hauptmenü von **1.130.60.1230**, ohne die Anleitung erneut automatisch einzublenden. Ein Orientierungstest umfasst elf Simulatorfälle.
 
-Der Swift-Prüflauf für die gemeinsame App umfasst **47 Tests in 4 Testsuiten**. Hinzu kommen Controller- und Dateitransaktionstests mit temporären APFS-Spielattrappen sowie **63 Collection-Fälle für 1.130 mit ASan/UBSan**. Den abschließenden Prüfstand und die separat durchgeführten Spieltests dokumentiert [CURRENT_STATUS.md](CURRENT_STATUS.md).
+Der Swift-Prüflauf für die gemeinsame App umfasst auch gezielte Tests für Reihenfolge, Abbruch und unbekannte Archivgröße. Hinzu kommen Controller- und Dateitransaktionstests mit temporären APFS-Spielattrappen sowie **63 Collection-Fälle für 1.130 mit ASan/UBSan**. Den abschließenden Prüfstand und die separat durchgeführten Spieltests dokumentiert [CURRENT_STATUS.md](CURRENT_STATUS.md).
 
 Für **1.130** wurde der Online-Patch bis zum Hauptmenü mit 113 gültigen Packs und 113 bestätigten Collection-Einträgen geprüft. Galerie und ein geladener Spielstand sind damit noch nicht bestätigt. Die Port-Inhaltsprüfung bleibt vom Mac-Moduswechsel unabhängig.
 
-Automatisierte Paket- und Dateiprüfungen ersetzen keinen Starttest auf einem iPhone oder iPad. Für die Laufzeit **1.34** sind die tatsächliche Signierung, Installation und das Verhalten auf einem iOS-Gerät weiterhin zu prüfen.
+Automatisierte Paket- und Dateiprüfungen und das erreichte Hauptmenü ersetzen keinen Spieltest. Gameplay, Eingabe, Laden, Speichern und erneutes Laden stehen noch aus. Die finale Mac-App **0.4.3 Build 7** wurde gebaut und mit `codesign --verify --deep --strict` geprüft. Das private Archiv für Google Drive bleibt unsigniert; der Upload ist noch nicht bestätigt.

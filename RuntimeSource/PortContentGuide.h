@@ -3,16 +3,101 @@
 
 #import <UIKit/UIKit.h>
 
+static inline UIColor *SCPortGuideRGB(uint32_t value) {
+    return [UIColor colorWithRed:((value >> 16) & 255) / 255.0
+                           green:((value >> 8) & 255) / 255.0
+                            blue:(value & 255) / 255.0 alpha:1];
+}
+
+static inline UIColor *SCPortGuideColor(uint32_t light, uint32_t dark) {
+    return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        return SCPortGuideRGB(traits.userInterfaceStyle == UIUserInterfaceStyleDark ? dark : light);
+    }];
+}
+
+static inline UIColor *SCPortGuideBackground(void) { return SCPortGuideColor(0xF5F8E9, 0x142A30); }
+static inline UIColor *SCPortGuideSurface(void) { return SCPortGuideColor(0xFFFEF8, 0x203B43); }
+static inline UIColor *SCPortGuideInk(void) { return SCPortGuideColor(0x173D4A, 0xE6F3E9); }
+static inline UIColor *SCPortGuideMuted(void) { return SCPortGuideColor(0x526E70, 0xB3C9C6); }
+static inline UIColor *SCPortGuideLine(void) { return SCPortGuideColor(0xA6BDB3, 0x4E7173); }
+static inline UIColor *SCPortGuideGreen(void) { return SCPortGuideColor(0x235D3B, 0xB9ED91); }
+static inline UIColor *SCPortGuideOnGreen(void) { return SCPortGuideColor(0xFFFEF8, 0x173D4A); }
+
+static inline UIFont *SCPortGuideBrandFont(CGFloat size, UIFontTextStyle style) {
+    UIFont *font = [UIFont fontWithName:@"BobaBaloo2-Bold" size:size];
+    if (!font) font = [UIFont systemFontOfSize:size weight:UIFontWeightBold];
+    return [[UIFontMetrics metricsForTextStyle:style] scaledFontForFont:font];
+}
+
+static inline UIFont *SCPortGuideFont(CGFloat size, UIFontWeight weight, UIFontTextStyle style) {
+    NSString *face = weight >= UIFontWeightBold ? @"BobaBaloo2-Bold" : @"BobaBaloo2-SemiBold";
+    UIFont *font = [UIFont fontWithName:face size:size];
+    if (!font) font = [UIFont systemFontOfSize:size weight:weight];
+    return [[UIFontMetrics metricsForTextStyle:style] scaledFontForFont:font];
+}
+
+@interface SCPortGuideWaveView : UIView
+@end
+
+@implementation SCPortGuideWaveView
+- (void)drawRect:(CGRect)rect {
+    [SCPortGuideColor(0xCBE7F3, 0x254C60) setFill];
+    UIRectFill(rect);
+    CGFloat h = CGRectGetHeight(rect), w = CGRectGetWidth(rect);
+    NSArray<UIColor *> *colors = @[SCPortGuideColor(0xABD8CE, 0x387572),
+                                    SCPortGuideColor(0xD1EAA6, 0x85B873),
+                                    SCPortGuideColor(0xF5F8E9, 0x142A30)];
+    CGFloat levels[] = {0.20, 0.42, 0.65};
+    for (NSUInteger i = 0; i < colors.count; ++i) {
+        CGFloat top = h - 54 + 54 * levels[i];
+        UIBezierPath *wave = [UIBezierPath bezierPath];
+        [wave moveToPoint:CGPointMake(0, top)];
+        [wave addCurveToPoint:CGPointMake(w * 0.52, top + 4)
+               controlPoint1:CGPointMake(w * 0.16, top - 10)
+               controlPoint2:CGPointMake(w * 0.30, top + 21)];
+        [wave addCurveToPoint:CGPointMake(w, top - 8)
+               controlPoint1:CGPointMake(w * 0.76, top - 23)
+               controlPoint2:CGPointMake(w * 0.89, top - 19)];
+        [wave addLineToPoint:CGPointMake(w, h)];
+        [wave addLineToPoint:CGPointMake(0, h)];
+        [wave closePath];
+        [colors[i] setFill];
+        [wave fill];
+    }
+}
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    [self setNeedsDisplay];
+}
+@end
+
 static inline NSString *SCPortGuideText(NSString *german, NSString *english) {
     NSString *language = NSLocale.preferredLanguages.firstObject;
     return [language.lowercaseString hasPrefix:@"en"] ? english : german;
 }
+
+@interface SCPortGuideDisclosureButton : UIButton
+@property(nonatomic, weak) UIView *detailView;
+@property(nonatomic, copy) NSString *sectionTitle;
+@end
+@implementation SCPortGuideDisclosureButton
+@end
+
+@interface SCPortGuideCardView : UIView
+@end
+@implementation SCPortGuideCardView
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    self.layer.borderColor = SCPortGuideLine().CGColor;
+}
+@end
 
 // A UIKit-only help surface: presenting or dismissing it never starts the game,
 // changes content references, imports files or touches saves. The host chooses
 // when input should be suspended before calling PortContentGuidePresent.
 @interface SCPortContentGuideController : UIViewController
 @property(nonatomic) BOOL embeddedBase;
+@property(nonatomic, strong) UIImageView *brandImage;
 - (instancetype)initWithEmbeddedBase:(BOOL)embeddedBase;
 @end
 
@@ -33,10 +118,12 @@ static inline NSString *SCPortGuideText(NSString *german, NSString *english) {
     label.numberOfLines = 0;
     label.font = [UIFont preferredFontForTextStyle:style];
     label.adjustsFontForContentSizeCategory = YES;
-    label.textColor = secondary ? UIColor.secondaryLabelColor : UIColor.labelColor;
+    label.textColor = secondary ? SCPortGuideMuted() : SCPortGuideInk();
     if ([style isEqualToString:UIFontTextStyleTitle1] ||
         [style isEqualToString:UIFontTextStyleTitle2] ||
         [style isEqualToString:UIFontTextStyleHeadline]) {
+        label.font = SCPortGuideFont([style isEqualToString:UIFontTextStyleTitle1] ? 27 : 20,
+                                    UIFontWeightBold, style);
         label.accessibilityTraits |= UIAccessibilityTraitHeader;
     }
     return label;
@@ -47,13 +134,40 @@ static inline NSString *SCPortGuideText(NSString *german, NSString *english) {
     contents.axis = UILayoutConstraintAxisVertical;
     contents.spacing = 12;
     [contents addArrangedSubview:[self label:title style:UIFontTextStyleHeadline secondary:NO]];
-    for (NSString *paragraph in paragraphs) {
-        [contents addArrangedSubview:[self label:paragraph style:UIFontTextStyleBody secondary:NO]];
+    if (paragraphs.count) {
+        [contents addArrangedSubview:[self label:paragraphs.firstObject style:UIFontTextStyleBody secondary:NO]];
+    }
+    if (paragraphs.count > 1) {
+        UIStackView *details = [UIStackView new];
+        details.axis = UILayoutConstraintAxisVertical;
+        details.spacing = 12;
+        for (NSUInteger i = 1; i < paragraphs.count; ++i) {
+            [details addArrangedSubview:[self label:paragraphs[i] style:UIFontTextStyleBody secondary:NO]];
+        }
+        details.hidden = YES;
+        SCPortGuideDisclosureButton *toggle = [SCPortGuideDisclosureButton buttonWithType:UIButtonTypeSystem];
+        toggle.detailView = details;
+        toggle.sectionTitle = title;
+        [toggle setTitle:SCPortGuideText(@"Details anzeigen", @"Show details") forState:UIControlStateNormal];
+        toggle.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+        toggle.titleLabel.adjustsFontForContentSizeCategory = YES;
+        toggle.titleLabel.numberOfLines = 0;
+        toggle.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeading;
+        toggle.contentEdgeInsets = UIEdgeInsetsMake(10, 0, 10, 0);
+        toggle.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", title,
+            SCPortGuideText(@"Details anzeigen", @"Show details")];
+        toggle.accessibilityValue = SCPortGuideText(@"Geschlossen", @"Collapsed");
+        [toggle.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
+        [toggle addTarget:self action:@selector(toggleDetails:) forControlEvents:UIControlEventTouchUpInside];
+        [contents addArrangedSubview:toggle];
+        [contents addArrangedSubview:details];
     }
     contents.translatesAutoresizingMaskIntoConstraints = NO;
-    UIView *card = [UIView new];
-    card.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-    card.layer.cornerRadius = 16;
+    UIView *card = [SCPortGuideCardView new];
+    card.backgroundColor = SCPortGuideSurface();
+    card.layer.cornerRadius = 22;
+    card.layer.borderColor = SCPortGuideLine().CGColor;
+    card.layer.borderWidth = 1.5;
     [card addSubview:contents];
     [NSLayoutConstraint activateConstraints:@[
         [contents.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:20],
@@ -62,6 +176,20 @@ static inline NSString *SCPortGuideText(NSString *german, NSString *english) {
         [contents.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-20]
     ]];
     return card;
+}
+
+- (void)toggleDetails:(SCPortGuideDisclosureButton *)button {
+    BOOL opening = button.detailView.hidden;
+    button.detailView.hidden = !opening;
+    [button setTitle:opening ? SCPortGuideText(@"Details ausblenden", @"Hide details")
+                             : SCPortGuideText(@"Details anzeigen", @"Show details")
+           forState:UIControlStateNormal];
+    button.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", button.sectionTitle,
+        opening ? SCPortGuideText(@"Details ausblenden", @"Hide details")
+                : SCPortGuideText(@"Details anzeigen", @"Show details")];
+    button.accessibilityValue = opening ? SCPortGuideText(@"Geöffnet", @"Expanded")
+                                        : SCPortGuideText(@"Geschlossen", @"Collapsed");
+    UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, button);
 }
 
 - (NSString *)filesLocation {
@@ -75,9 +203,23 @@ static inline NSString *SCPortGuideText(NSString *german, NSString *english) {
                                                      @"Files → Browse → On My %@ → %@"), device, name];
 }
 
+- (void)updateBrandImage {
+    NSString *appearance = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? @"dark" : @"light";
+    NSString *name = [NSString stringWithFormat:@"sims-wordmark-%@@3x.png", appearance];
+    NSString *path = [[NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Brand"] stringByAppendingPathComponent:name];
+    self.brandImage.image = [UIImage imageWithContentsOfFile:path];
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    [self updateBrandImage];
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.view.backgroundColor = SCPortGuideBackground();
+    self.view.tintColor = SCPortGuideGreen();
+    self.navigationController.navigationBar.tintColor = SCPortGuideGreen();
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc]
         initWithTitle:SCPortGuideText(@"Fertig", @"Done") style:UIBarButtonItemStyleDone target:self action:@selector(closeGuide)];
     self.navigationItem.rightBarButtonItem.accessibilityHint = SCPortGuideText(
@@ -92,7 +234,7 @@ static inline NSString *SCPortGuideText(NSString *german, NSString *english) {
 
     UIStackView *stack = [UIStackView new];
     stack.axis = UILayoutConstraintAxisVertical;
-    stack.spacing = 16;
+    stack.spacing = 12;
     stack.translatesAutoresizingMaskIntoConstraints = NO;
     [scroll addSubview:stack];
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
@@ -101,23 +243,47 @@ static inline NSString *SCPortGuideText(NSString *german, NSString *english) {
         [scroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
         [scroll.topAnchor constraintEqualToAnchor:safe.topAnchor],
         [scroll.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
-        [stack.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:20],
-        [stack.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-20],
-        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:24],
-        [stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-24],
-        [stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-40]
+        [scroll.contentLayoutGuide.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor],
+        [stack.centerXAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.centerXAnchor],
+        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:8],
+        [stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-20],
+        [stack.widthAnchor constraintLessThanOrEqualToConstant:780],
+        [stack.widthAnchor constraintLessThanOrEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-32]
     ]];
+    NSLayoutConstraint *fillWidth = [stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-32];
+    fillWidth.priority = UILayoutPriorityDefaultHigh;
+    fillWidth.active = YES;
 
-    UILabel *eyebrow = [self label:@"PORTTOIOS · SIMS 4" style:UIFontTextStyleCaption1 secondary:YES];
-    [stack addArrangedSubview:eyebrow];
-    [stack addArrangedSubview:[self label:SCPortGuideText(@"Deine Dateien.\nDein Spiel.", @"Your files.\nYour game.") style:UIFontTextStyleTitle1 secondary:NO]];
+    SCPortGuideWaveView *header = [SCPortGuideWaveView new];
+    header.layer.cornerRadius = 20;
+    header.layer.masksToBounds = YES;
+    UIStackView *intro = [UIStackView new];
+    intro.axis = UILayoutConstraintAxisVertical;
+    intro.spacing = 2;
+    intro.translatesAutoresizingMaskIntoConstraints = NO;
+    [header addSubview:intro];
+    [NSLayoutConstraint activateConstraints:@[
+        [intro.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:18],
+        [intro.trailingAnchor constraintEqualToAnchor:header.trailingAnchor constant:-18],
+        [intro.topAnchor constraintEqualToAnchor:header.topAnchor constant:10],
+        [intro.bottomAnchor constraintEqualToAnchor:header.bottomAnchor constant:-45]
+    ]];
+    self.brandImage = [UIImageView new];
+    self.brandImage.contentMode = UIViewContentModeScaleAspectFit;
+    self.brandImage.accessibilityLabel = @"sims.";
+    [self.brandImage.heightAnchor constraintEqualToConstant:34].active = YES;
+    [self updateBrandImage];
+    [intro addArrangedSubview:self.brandImage];
+    [intro addArrangedSubview:[self label:SCPortGuideText(@"Deine Dateien. Dein Spiel.", @"Your files. Your game.")
+                                            style:UIFontTextStyleTitle1 secondary:NO]];
+    [stack addArrangedSubview:header];
     [stack addArrangedSubview:[self label:
         self.embeddedBase ? SCPortGuideText(
-                              @"Die Spieldaten sind in dieser IPA enthalten. Zusätzliche Packs kannst du später über die Dateien-App ergänzen.",
-                              @"This IPA includes the game data. You can add more packs later using the Files app.")
+                              @"Grundspiel und ausgewählte Packs sind in dieser IPA. Weitere Packs kannst du später in Dateien ergänzen.",
+                              @"The base game and selected packs are in this IPA. You can add more packs later in Files.")
                           : SCPortGuideText(
-                              @"Dieses Laufzeit-IPA enthält keine Spieldaten. Zum Spielen benötigst du die kompatiblen Daten deiner Sims-4-Mac-Installation und die gewünschten Packs. Importiere sie über die Dateien-App.",
-                              @"This runtime IPA contains no game data. To play, you need compatible data from your Sims 4 Mac installation and the packs you want to use. Import them using the Files app.")
+                              @"Diese Laufzeit-IPA enthält keine Spieldaten. Kopiere Data und gewünschte Packs deiner kompatiblen Mac-Installation über Dateien.",
+                              @"This runtime IPA has no game data. Copy Data and the packs you want from your compatible Mac installation using Files.")
         style:UIFontTextStyleBody secondary:YES]];
 
     [stack addArrangedSubview:[self card:SCPortGuideText(@"Dein Ordner auf diesem Gerät", @"Your folder on this device") paragraphs:@[
@@ -142,8 +308,8 @@ static inline NSString *SCPortGuideText(NSString *german, NSString *english) {
                 @"Öffne im Finder das Kontextmenü von The Sims 4.app und wähle „Paketinhalt zeigen“. Öffne Contents → Data.",
                 @"In Finder, open the context menu for The Sims 4.app and choose Show Package Contents. Open Contents → Data."),
             SCPortGuideText(
-                @"Diese Port-Version benötigt die vollständigen Data-Dateien einer Sims-4-Mac-Installation der Spielversion 1.129.39.1230. Beim kleinen Laufzeit-IPA wird beim Export kein Mac-Ordner ausgewählt; die Spieldaten bleiben zum Spielen erforderlich.",
-                @"This port requires the complete Data files from a Sims 4 Mac installation running game version 1.129.39.1230. Exporting the small runtime IPA does not require selecting a Mac folder; game data is still needed to play.")
+                @"Diese Port-Version benötigt die vollständigen Data-Dateien einer Sims-4-Mac-Installation der Spielversion 1.130.60.1230. Beim kleinen Laufzeit-IPA wird beim Export kein Mac-Ordner ausgewählt; die Spieldaten bleiben zum Spielen erforderlich.",
+                @"This port requires the complete Data files from a Sims 4 Mac installation running game version 1.130.60.1230. Exporting the small runtime IPA does not require selecting a Mac folder; game data is still needed to play.")
         ]]];
         [stack addArrangedSubview:[self card:SCPortGuideText(@"2. Data auf das Gerät kopieren", @"2. Copy Data to your device") paragraphs:@[
             SCPortGuideText(
@@ -172,8 +338,8 @@ static inline NSString *SCPortGuideText(NSString *german, NSString *english) {
             @"Beispiel: The Sims 4 Packs/EP01 und Delta/EP01. EP01 ist nur ein Beispiel; verwende in beiden Ordnern dieselbe Pack-ID.",
             @"For example: The Sims 4 Packs/EP01 and Delta/EP01. EP01 is only an example; use the same pack ID for both folders."),
         SCPortGuideText(
-            @"Jedes zusätzliche Pack braucht beide vollständigen, zusammenpassenden Ordner für Spielversion 1.129.39.1230. Ein Delta-Ordner allein reicht nicht. Bereits in der IPA enthaltene Packs haben Vorrang; um sie zu ersetzen, erstelle eine neue IPA.",
-            @"Every additional pack needs both complete, matching folders for game version 1.129.39.1230. A Delta folder alone is not enough. Packs already included in the IPA take priority; create a new IPA to replace them.")
+            @"Jedes zusätzliche Pack braucht beide vollständigen, zusammenpassenden Ordner für Spielversion 1.130.60.1230. Ein Delta-Ordner allein reicht nicht. Bereits in der IPA enthaltene Packs haben Vorrang; um sie zu ersetzen, erstelle eine neue IPA.",
+            @"Every additional pack needs both complete, matching folders for game version 1.130.60.1230. A Delta folder alone is not enough. Packs already included in the IPA take priority; create a new IPA to replace them.")
     ]]];
 
     [stack addArrangedSubview:[self card:SCPortGuideText(@"Nach dem Kopieren", @"After copying") paragraphs:@[
@@ -208,14 +374,15 @@ static inline NSString *SCPortGuideText(NSString *german, NSString *english) {
 
     UIButton *done = [UIButton buttonWithType:UIButtonTypeSystem];
     [done setTitle:SCPortGuideText(@"Verstanden – zurück", @"Got it — go back") forState:UIControlStateNormal];
-    done.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleHeadline];
+    done.titleLabel.font = SCPortGuideFont(18, UIFontWeightBold, UIFontTextStyleHeadline);
     done.titleLabel.adjustsFontForContentSizeCategory = YES;
     done.titleLabel.numberOfLines = 0;
     done.titleLabel.textAlignment = NSTextAlignmentCenter;
     done.contentEdgeInsets = UIEdgeInsetsMake(14, 16, 14, 16);
     [done.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
-    done.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-    done.layer.cornerRadius = 12;
+    [done setTitleColor:SCPortGuideOnGreen() forState:UIControlStateNormal];
+    done.backgroundColor = SCPortGuideGreen();
+    done.layer.cornerRadius = 18;
     [done addTarget:self action:@selector(closeGuide) forControlEvents:UIControlEventTouchUpInside];
     [stack addArrangedSubview:done];
 }
@@ -226,23 +393,55 @@ static inline NSString *SCPortGuideText(NSString *german, NSString *english) {
 
 @end
 
+// Updating the text or presentation can intentionally show the guide once again.
+#define SCPORT_GUIDE_REVISION 3
+
+static inline NSString *SCPortGuideSeenKeyForVersions(NSString *build, NSString *version) {
+    return [NSString stringWithFormat:@"PortContentGuide.Seen.%@.%@.r%u",
+            build ?: @"unknown", version ?: @"unknown", SCPORT_GUIDE_REVISION];
+}
+
+static inline NSString *SCPortGuideSeenKey(void) {
+    NSDictionary *info = NSBundle.mainBundle.infoDictionary;
+    NSString *build = [info[@"CFBundleVersion"] isKindOfClass:NSString.class] ? info[@"CFBundleVersion"] : @"unknown";
+    NSString *version = [info[@"CFBundleShortVersionString"] isKindOfClass:NSString.class]
+        ? info[@"CFBundleShortVersionString"] : @"unknown";
+    return SCPortGuideSeenKeyForVersions(build, version);
+}
+
 // The caller passes the native host controller, including its pre-game recovery
 // screen. Existing native modals are respected instead of replaced or dismissed.
-static inline void PortContentGuidePresent(UIViewController *presenter, BOOL embeddedBase) {
+static inline void SCPortGuidePresent(UIViewController *presenter, BOOL embeddedBase, BOOL onlyIfNeeded) {
     if (!NSThread.isMainThread) {
         __weak UIViewController *weakPresenter = presenter;
         dispatch_async(dispatch_get_main_queue(), ^{
-            PortContentGuidePresent(weakPresenter, embeddedBase);
+            SCPortGuidePresent(weakPresenter, embeddedBase, onlyIfNeeded);
         });
         return;
     }
-    if (!presenter || !presenter.view.window || presenter.presentedViewController ||
+    UIWindow *window = presenter.view.window;
+    if (!presenter || !window || window.hidden || !window.isKeyWindow || presenter.presentedViewController ||
         presenter.isBeingPresented || presenter.isBeingDismissed) return;
+    NSString *seenKey = SCPortGuideSeenKey();
+    if (onlyIfNeeded && [NSUserDefaults.standardUserDefaults boolForKey:seenKey]) return;
     SCPortContentGuideController *guide = [[SCPortContentGuideController alloc] initWithEmbeddedBase:embeddedBase];
     UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:guide];
     navigation.modalPresentationStyle = UIModalPresentationFormSheet;
-    navigation.preferredContentSize = CGSizeMake(620, 740);
-    [presenter presentViewController:navigation animated:!UIAccessibilityIsReduceMotionEnabled() completion:nil];
+    navigation.preferredContentSize = CGSizeMake(780, 560);
+    [presenter presentViewController:navigation animated:!UIAccessibilityIsReduceMotionEnabled() completion:^{
+        if (navigation.presentingViewController == presenter && presenter.presentedViewController == navigation &&
+            navigation.view.window == window && window.isKeyWindow && !window.hidden) {
+            [NSUserDefaults.standardUserDefaults setBool:YES forKey:seenKey];
+        }
+    }];
+}
+
+static inline void PortContentGuidePresent(UIViewController *presenter, BOOL embeddedBase) {
+    SCPortGuidePresent(presenter, embeddedBase, NO);
+}
+
+static inline void PortContentGuidePresentIfNeeded(UIViewController *presenter, BOOL embeddedBase) {
+    SCPortGuidePresent(presenter, embeddedBase, YES);
 }
 
 #endif

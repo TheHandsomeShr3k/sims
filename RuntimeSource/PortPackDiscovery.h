@@ -80,7 +80,9 @@ static BOOL sc_port_pack_snapshot(int packFD, int directory, NSString *prefix,
         if (++*seen > SC_DLC_FILE_LIMIT * 2) { valid = NO; break; }
         NSString *name = [NSString stringWithUTF8String:entry->d_name];
         struct stat before, after, named;
-        if (!name || fstatat(directory, entry->d_name, &before, AT_SYMLINK_NOFOLLOW)) { valid = NO; break; }
+        if (!name || fstatat(directory, entry->d_name, &named, AT_SYMLINK_NOFOLLOW) ||
+            (!S_ISREG(named.st_mode) && !S_ISDIR(named.st_mode)) ||
+            !sc_dlc_stat_child(directory, entry->d_name, S_ISDIR(named.st_mode), &before)) { valid = NO; break; }
         if (S_ISREG(before.st_mode) && ([name isEqual:@".DS_Store"] || [name hasPrefix:@"._"])) continue;
         NSString *relative = prefix.length ? [prefix stringByAppendingPathComponent:name] : name;
         if (!sc_dlc_string(relative) || !sc_dlc_relative(relative.UTF8String)) { valid = NO; break; }
@@ -88,8 +90,7 @@ static BOOL sc_port_pack_snapshot(int packFD, int directory, NSString *prefix,
             int child = sc_dlc_open_child(directory, entry->d_name, true);
             BOOL childOK = child >= 0 && fstat(child, &after) == 0 && sc_dlc_same_stat(&before, &after) &&
                 sc_port_pack_snapshot(packFD, child, relative, files, paths, seen, version, hasVersion, measurement) &&
-                fstat(child, &after) == 0 && sc_dlc_same_stat(&before, &after) &&
-                fstatat(directory, entry->d_name, &named, AT_SYMLINK_NOFOLLOW) == 0 && sc_dlc_same_stat(&after, &named);
+                sc_dlc_named_stable(child, directory, entry->d_name, &before);
             if (child >= 0) close(child);
             if (!childOK) { valid = NO; break; }
             continue;
@@ -102,7 +103,7 @@ static BOOL sc_port_pack_snapshot(int packFD, int directory, NSString *prefix,
             (metadata && before.st_size > SC_DLC_META_LIMIT)) { valid = NO; break; }
         size_t amount = package ? 96 : (size_t)before.st_size;
         NSData *bytes = sc_dlc_read_at(packFD, relative.UTF8String, (uint64_t)before.st_size, amount, measurement);
-        if (!bytes || fstatat(directory, entry->d_name, &after, AT_SYMLINK_NOFOLLOW) ||
+        if (!bytes || !sc_dlc_stat_child(directory, entry->d_name, false, &after) ||
             !sc_dlc_same_stat(&before, &after) || (package && !sc_port_pack_dbpf(bytes, (uint64_t)before.st_size))) {
             valid = NO; break;
         }
@@ -128,14 +129,13 @@ static NSDictionary *sc_port_discover_tree(int categoryRoot, NSString *packID, B
     if (packFD < 0) return nil;
     NSDictionary *result = nil;
     @try {
-        struct stat before, after, named;
+        struct stat before;
         if (fstat(packFD, &before)) return nil;
         NSMutableArray<NSDictionary *> *files = [NSMutableArray new];
         NSMutableSet<NSString *> *paths = [NSMutableSet new];
         SCDLCVersion observed = {0}; BOOL hasVersion = NO; size_t seen = 0;
         if (!sc_port_pack_snapshot(packFD, packFD, @"", files, paths, &seen, &observed, &hasVersion, measurement) ||
-            !hasVersion || fstat(packFD, &after) || !sc_dlc_same_stat(&before, &after) ||
-            fstatat(categoryRoot, packID.UTF8String, &named, AT_SYMLINK_NOFOLLOW) || !sc_dlc_same_stat(&after, &named)) return nil;
+            !hasVersion || !sc_dlc_named_stable(packFD, categoryRoot, packID.UTF8String, &before)) return nil;
         NSMutableDictionary *metadata = [@{@"packversion":[NSString stringWithUTF8String:observed.pack_version],
             @"assetsversion":[NSString stringWithUTF8String:observed.assets_version]} mutableCopy];
         if (delta) metadata[@"baseassetsversion"] = [NSString stringWithUTF8String:observed.base_assets_version];
@@ -146,8 +146,7 @@ static NSDictionary *sc_port_discover_tree(int categoryRoot, NSString *packID, B
         SCDLCVersion verified = {0};
         if (!sc_dlc_tree_shape(tree, delta) ||
             !sc_dlc_validate_tree(categoryRoot, packID, tree, &verified, measurement) ||
-            fstat(packFD, &after) || !sc_dlc_same_stat(&before, &after) ||
-            fstatat(categoryRoot, packID.UTF8String, &named, AT_SYMLINK_NOFOLLOW) || !sc_dlc_same_stat(&after, &named)) return nil;
+            !sc_dlc_named_stable(packFD, categoryRoot, packID.UTF8String, &before)) return nil;
         *version = verified;
         result = tree;
     } @finally { close(packFD); }

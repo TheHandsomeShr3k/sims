@@ -43,6 +43,9 @@ final class AppModel {
     var isPlanning = false
     var status = "Bereit für dein Projekt"
     var activity: [String] = []
+    var exportCompletedBytes: Int64?
+    var exportTotalBytes: Int64?
+    var exportDetail: String?
     var lastExport: URL?
     var errorMessage: String?
     var exportFormat = "zip"
@@ -110,8 +113,8 @@ final class AppModel {
         return query.isEmpty ? packRows : packRows.filter { $0.id.localizedCaseInsensitiveContains(query) || $0.name.localizedCaseInsensitiveContains(query) }
     }
     var allValidSelected: Bool { validPackCount > 0 && selectedPackIDs.count == validPackCount }
-    var runtimeVersion: String { runtimeProfile?.runtimeVersion ?? "1.34" }
-    var supportedGameVersion: String { runtimeProfile?.supportedGameVersion ?? "1.129.39.1230" }
+    var runtimeVersion: String { runtimeProfile?.runtimeVersion ?? "1.35" }
+    var supportedGameVersion: String { runtimeProfile?.supportedGameVersion ?? "1.130.60.1230" }
 
     func byteLabel(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
 
@@ -385,16 +388,19 @@ final class AppModel {
         selection = .export
         let operation = beginOperation(status: building ? "Port wird vorbereitet …" : "Export wird vorbereitet …", activity: ["Exportziel: \(destination.path)"])
         operationTask = Task { [self] in
-            let progress: @Sendable (ExportEvent) -> Void = { [weak self] event in
-                Task { @MainActor in
-                    guard let self, self.activeOperation == operation, self.isBusy, !self.isCancelling else { return }
-                    self.status = event.stage
-                    self.activity.append(event.message)
-                    if self.activity.count > 500 { self.activity.removeFirst(self.activity.count - 500) }
+            let (events, continuation) = AsyncStream<ExportEvent>.makeStream()
+            let eventConsumer = Task { @MainActor [weak self] in
+                for await event in events {
+                    guard let self, self.activeOperation == operation, self.isBusy, !self.isCancelling else { continue }
+                    self.applyExportEvent(event)
                 }
             }
+            let progress: @Sendable (ExportEvent) -> Void = { event in
+                continuation.yield(event)
+            }
+            var output: URL?
+            var exportError: Error?
             do {
-                let output: URL
                 if building, let plan {
                     let receipt = try await engine.buildSims(plan: plan, to: destination, onProgress: progress)
                     output = receipt.archiveURL
@@ -403,12 +409,18 @@ final class AppModel {
                 } else {
                     throw PortError.invalid("Bitte eine passende Installation oder das integrierte Laufzeitprofil auswählen.")
                 }
-                guard activeOperation == operation else { return }
+            } catch {
+                exportError = error
+            }
+            continuation.finish()
+            await eventConsumer.value
+            guard activeOperation == operation else { return }
+            if let exportError {
+                record(exportError, operation: operation, failureStatus: "Export nicht abgeschlossen")
+            } else if let output {
                 lastExport = output
                 status = "Archiv geprüft und exportiert"
                 activity.append("Fertig: \(output.lastPathComponent)")
-            } catch {
-                record(error, operation: operation, failureStatus: "Export nicht abgeschlossen")
             }
             finishOperation(operation)
         }
@@ -418,6 +430,9 @@ final class AppModel {
         guard canCancel else { return }
         isCancelling = true
         status = "Vorgang wird abgebrochen …"
+        exportCompletedBytes = nil
+        exportTotalBytes = nil
+        exportDetail = nil
         activity.append("Abbruch angefordert. Die Arbeitskopie wird bereinigt.")
         operationTask?.cancel()
     }
@@ -430,7 +445,21 @@ final class AppModel {
         errorMessage = nil
         self.status = status
         self.activity = activity
+        exportCompletedBytes = nil
+        exportTotalBytes = nil
+        exportDetail = nil
         return operation
+    }
+
+    private func applyExportEvent(_ event: ExportEvent) {
+        let stageChanged = status != event.stage
+        status = event.stage
+        exportCompletedBytes = event.completedBytes
+        exportTotalBytes = event.totalBytes
+        exportDetail = event.stage == "Datenübernahme" ? event.message : nil
+        guard event.completedBytes == nil || (event.stage == "Datenübernahme" && stageChanged) else { return }
+        activity.append(event.message)
+        if activity.count > 500 { activity.removeFirst(activity.count - 500) }
     }
 
     private func finishOperation(_ operation: UUID) {
@@ -438,6 +467,9 @@ final class AppModel {
         activeOperation = nil
         isBusy = false
         isCancelling = false
+        exportCompletedBytes = nil
+        exportTotalBytes = nil
+        exportDetail = nil
         operationTask = nil
         if errorMessage == nil, let simsSource, let sourceURL {
             onMacSourceInspected?(sourceURL, simsSource.packsRootURL ?? sourceURL.deletingLastPathComponent().appending(path: "The Sims 4 Packs"))

@@ -2,59 +2,14 @@
 """Exercise the actual selector/namespace seeder using small native fixtures only."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = (ROOT / "SimsCompat.m").read_text()
-BASE = (ROOT / "Frozen-1.31" / "SimsCompat.m").read_text()
 OUTPUT = ROOT / "build"
-
-
-def mask_functions(text):
-    # Covered independently by test-local-profile-seed.py, including the actual
-    # filesystem publication and preservation of existing profiles.
-    if 'static BOOL sc_profile_seed_bundled(id value)' in text:
-        a = text.index('// Seed only a new local profile.')
-        b = text.index('// Only the main-thread owner stages/publishes', a)
-        text = text[:a] + text[b:]
-    text = text.replace('    sc_profile_seed_bundled(NSBundle.mainBundle.infoDictionary[@"SimsLocalDisplayName"]);\n', '')
-    text = text.replace('Offline v1.34:', 'Offline v1.33:')
-    pairs = [
-        ("static bool sc_ui_dlc_startup_prepare(void) {", "// Native red/black nodes"),
-        ("static BOOL sc_content_health_prepare(void) {", "static NSString *sc_content_health_names(BOOL invalid) {"),
-        ("static void sc_content_health_present(UIViewController *presenter) {", "static int sc_NSGetExecutablePath("),
-        ("@implementation _SimsHostAppDelegate", "\n@end"),
-        ("static bool sc_dlc_measure(", "static void sc_dlc_setup_paths(void) {"),
-        ("static void sc_dlc_setup_paths(void) {", "static bool sc_dlc_catalog_prepare(void) {"),
-        ("static bool sc_dlc_catalog_prepare(void) {", "static size_t sc_dlc_catalog_count(void)"),
-        ("static BOOL sc_seed_contents(char *out,size_t outsz) {", "\n__attribute__((constructor)) static void sc_install_rebinds(void)"),
-        ("@implementation SCKeyboardProfileControls", "\n@end"),
-        ("static void sc_keyboard_profile_attach(SCBackingView *backing) {", "static BOOL sc_keyboard_proxy_active(SCBackingView *backing) {")]
-    for start, end in pairs:
-        a, b = text.index(start), text.index(end, text.index(start))
-        text = text[:a] + start + " /* scoped content wiring / UI */\n" + text[b:]
-    if 'static BOOL sc_port_base_prepare(void)' in text:
-        a = text.index('static BOOL sc_port_base_prepare(void)')
-        b = text.index('// Required namespace wiring;', a)
-        text = text[:a] + text[b:]
-    for header in ['PortContentRoot.h','PortContentNamespace.h','PortDataValidation.h','PortContentGuide.h','PortPackDiscovery.h','PortPackCatalog.h']:
-        text = text.replace('#include "' + header + '"\n', '')
-    text = text.replace('\n\ntypedef struct {SCDLCCatalogEntry', '\ntypedef struct {SCDLCCatalogEntry')
-    text = text.replace('\n\n// Required namespace wiring;', '\n// Required namespace wiring;')
-    text = text.replace('// Required namespace wiring; base asset inventory is checked separately.', '// Required wiring only: no full asset inventory or payload completeness claim.')
-    text = text.replace('\n    bool external_content; // Complete pair from Documents; never mix halves across roots.', '')
-    text = text.replace('size_t count,invalid,delta_only,discovered,unsupported,incompatible;char unsupported_ids[SC_DLC_PACK_LIMIT][6],incompatible_ids[SC_DLC_PACK_LIMIT][6],incompatible_versions[SC_DLC_PACK_LIMIT][128];', 'size_t count,invalid,delta_only;')
-    text = text.replace('static bool sc_dlc_bundled_content,sc_dlc_dynamic_packs;', 'static bool sc_dlc_bundled_content;')
-    text = text.replace(',sc_dlc_external_root[PATH_MAX]', '').replace('\nstatic bool sc_dlc_bundled_content;', '')
-    if 'static BOOL sc_port_guide_embedded(void)' in text:
-        a = text.index('static BOOL sc_port_guide_embedded(void)')
-        b = text.index('\n}', a) + 2
-        text = text[:a] + text[b:]
-    text = text.replace('\nstatic BOOL g_port_base_ready;\nstatic NSString *g_port_base_reason;', '')
-    text = text.replace('\n    g_port_base_ready=sc_port_base_prepare();', '').replace('static BOOL g_seed_contents_ready;\n\n', 'static BOOL g_seed_contents_ready;\n')
-    return text.replace('sc_dlc_content_root', 'sc_dlc_documents').replace('Offline v1.31:', 'Offline v1.30:').replace('Offline v1.32:', 'Offline v1.30:').replace('Offline v1.33:', 'Offline v1.30:').replace('\n\n\n', '\n\n').replace('}\n\nstatic const char sc_dlc_native_pack_ids', '}\nstatic const char sc_dlc_native_pack_ids')
 
 
 HARNESS = r'''
@@ -65,6 +20,12 @@ HARNESS = r'''
 #include <stdatomic.h>
 #include <dirent.h>
 #include "PortContentRoot.h"
+static int fixtureFstatat(int parent,const char *name,struct stat *result,int flags) {
+    int status=fstatat(parent,name,result,flags);
+    if(!status&&getenv("PORT_TEST_ZERO_NAMED_TIMES")){result->st_mtimespec=(struct timespec){0,0};result->st_ctimespec=(struct timespec){0,0};}
+    return status;
+}
+#define fstatat fixtureFstatat
 static NSString *fixtureHome, *fixtureBundle;
 static id fixtureFlag,fixtureDynamicFlag;
 static char g_bundle_dir[PATH_MAX],g_docs_contents[PATH_MAX];
@@ -106,9 +67,9 @@ static void file(NSString *path,NSString *text) {
 static NSString *bundleContent(void) { return [fixtureBundle stringByAppendingPathComponent:@"GameData/Content"]; }
 static NSString *docs(void) { return [fixtureHome stringByAppendingPathComponent:@"Documents"]; }
 static void manifest(NSArray *packs) {
-    NSString *base=@"[Version]\ngameversion=1.129.39.1230\n";
+    NSString *base=@"[Version]\ngameversion=1.130.60.1230\n";
     file([fixtureBundle stringByAppendingPathComponent:@"GameData/Resources/Default.ini"],base);
-    NSDictionary *manifest=@{@"schema_version":@1,@"content_only":@YES,@"base_game_version":@"1.129.39.1230",
+    NSDictionary *manifest=@{@"schema_version":@1,@"content_only":@YES,@"base_game_version":@"1.130.60.1230",
         @"base_default_ini_sha256":sc_dlc_digest([base dataUsingEncoding:NSUTF8StringEncoding]),@"packs":packs};
     NSData *encoded=[NSJSONSerialization dataWithJSONObject:manifest options:NSJSONWritingSortedKeys error:NULL];
     EXPECT([encoded writeToFile:[fixtureBundle stringByAppendingPathComponent:@"GameData/SimsPackManifest.json"] atomically:NO],"write tiny pack manifest");
@@ -116,8 +77,8 @@ static void manifest(NSArray *packs) {
 }
 static NSDictionary *packTree(NSString *root,NSString *identifier,BOOL delta) {
     NSString *path=[[root stringByAppendingPathComponent:delta?@"Delta":@"The Sims 4 Packs"] stringByAppendingPathComponent:identifier];
-    NSDictionary *version=delta?@{@"packversion":@"1.129.39.1230",@"assetsversion":@"2",@"baseassetsversion":@"1"}:@{@"packversion":@"1.129.39.1230",@"assetsversion":@"1"};
-    NSString *versionText=delta?@"[Version]\npackversion=1.129.39.1230\nassetsversion=2\nbaseassetsversion=1\n":@"[Version]\npackversion=1.129.39.1230\nassetsversion=1\n";
+    NSDictionary *version=delta?@{@"packversion":@"1.130.60.1230",@"assetsversion":@"2",@"baseassetsversion":@"1"}:@{@"packversion":@"1.130.60.1230",@"assetsversion":@"1"};
+    NSString *versionText=delta?@"[Version]\npackversion=1.130.60.1230\nassetsversion=2\nbaseassetsversion=1\n":@"[Version]\npackversion=1.130.60.1230\nassetsversion=1\n";
     NSMutableArray *files=[NSMutableArray new];
     for(NSString *name in @[@"Version.ini",@"ResourceClient.cfg",@"ResourceSimulation.cfg"]){
         NSString *text=[name isEqual:@"Version.ini"]?versionText:@"tiny fixture\n";file([path stringByAppendingPathComponent:name],text);
@@ -135,7 +96,7 @@ static NSDictionary *pair(NSString *root,NSString *identifier,unsigned index) {
 static void dynamicPair(NSString *root,NSString *identifier) {
     pair(root,identifier,1);
     NSString *fullVersion=[NSString stringWithFormat:@"[Version]\npackversion=5.0.170.1020\nassetsversion=1.assets.future_branch-2-%@.1\n",identifier.lowercaseString];
-    NSString *deltaVersion=[NSString stringWithFormat:@"[Version]\npackversion=1.129.39.1230\nassetsversion=1.assets.future_branch-2-%@.2\nbaseassetsversion=1.assets.future_branch-2-%@.1\n",identifier.lowercaseString,identifier.lowercaseString];
+    NSString *deltaVersion=[NSString stringWithFormat:@"[Version]\npackversion=1.130.60.1230\nassetsversion=1.assets.future_branch-2-%@.2\nbaseassetsversion=1.assets.future_branch-2-%@.1\n",identifier.lowercaseString,identifier.lowercaseString];
     file([[root stringByAppendingPathComponent:@"The Sims 4 Packs"] stringByAppendingPathComponent:[identifier stringByAppendingPathComponent:@"Version.ini"]],fullVersion);
     file([[root stringByAppendingPathComponent:@"Delta"] stringByAppendingPathComponent:[identifier stringByAppendingPathComponent:@"Version.ini"]],deltaVersion);
     for(NSString *kind in @[@"The Sims 4 Packs",@"Delta"]){
@@ -279,7 +240,7 @@ int main(int argc,char **argv) { @autoreleasepool {
     EXPECT(seed(),"invalid external size measured");EXPECT(sc_dlc_measured.count==0&&sc_dlc_measured.health_invalid==1,"invalid external size not activated");[cases addObject:@"external_size_mismatch_rejected"];
     fresh(root,@"base-gate");
     NSData *baseBytes=[@"bundled content" dataUsingEncoding:NSUTF8StringEncoding];
-    NSDictionary *baseManifest=@{@"schema":@1,@"baseGameVersion":@"1.129.39.1230",@"files":@[@{@"path":@"selected.txt",@"bytes":@(baseBytes.length),@"sha256":sc_dlc_digest(baseBytes)}]};
+    NSDictionary *baseManifest=@{@"schema":@1,@"baseGameVersion":@"1.130.60.1230",@"files":@[@{@"path":@"selected.txt",@"bytes":@(baseBytes.length),@"sha256":sc_dlc_digest(baseBytes)}]};
     NSData *baseJSON=[NSJSONSerialization dataWithJSONObject:baseManifest options:0 error:NULL];
     EXPECT([baseJSON writeToFile:[fixtureBundle stringByAppendingPathComponent:@"GameData/PortToIosDataManifest.json"] atomically:NO],"write tiny Data inventory");
     EXPECT(seed()&&sc_port_base_prepare(),"bundled inventory gates ready");
@@ -301,7 +262,7 @@ int main(int argc,char **argv) { @autoreleasepool {
     file([docs() stringByAppendingPathComponent:@"Delta/EP22/Version.ini"],@"[Version]\npackversion=1.130.0.0\nassetsversion=1.assets.future_branch-2-ep22.2\nbaseassetsversion=1.assets.future_branch-2-ep22.1\n");EXPECT(seed(),"newer version measured");
     EXPECT(sc_dlc_measured.count==0&&sc_dlc_measured.health_invalid==1&&sc_dlc_measured.incompatible==1&&!strcmp(sc_dlc_measured.incompatible_versions[0],"1.130.0.0"),"incompatible future base version rejected with precise reason");[cases addObject:@"dynamic_base_version_boundary"];
     fresh(root,@"dynamic-assets");fixtureDynamicFlag=@YES;dynamicPair(docs(),@"EP22");
-    file([docs() stringByAppendingPathComponent:@"Delta/EP22/Version.ini"],@"[Version]\npackversion=1.129.39.1230\nassetsversion=1.assets.future_branch-2-ep22.2\nbaseassetsversion=1.assets.future_branch-2-ep22.999\n");EXPECT(seed(),"mismatched version measured");
+    file([docs() stringByAppendingPathComponent:@"Delta/EP22/Version.ini"],@"[Version]\npackversion=1.130.60.1230\nassetsversion=1.assets.future_branch-2-ep22.2\nbaseassetsversion=1.assets.future_branch-2-ep22.999\n");EXPECT(seed(),"mismatched version measured");
     EXPECT(sc_dlc_measured.count==0&&sc_dlc_measured.health_invalid==1,"cross-version full and Delta rejected");[cases addObject:@"dynamic_assets_version_pairing"];
     fresh(root,@"dynamic-pinned-failure");fixtureDynamicFlag=@YES;p1=pair(docs(),@"EP01",3);manifest(@[p1]);dynamicPair(docs(),@"EP01");EXPECT(seed(),"corrupt pinned inventory measured");
     EXPECT(sc_dlc_measured.count==0&&sc_dlc_measured.health_invalid==1&&sc_dlc_measured.discovered==0,"pinned failure never downgrades to structural discovery");[cases addObject:@"pinned_failure_no_dynamic_fallback"];
@@ -336,10 +297,9 @@ int main(int argc,char **argv) { @autoreleasepool {
 
 def main():
     OUTPUT.mkdir(exist_ok=True)
-    if mask_functions(BASE) != mask_functions(SOURCE):
-        import difflib
-        (OUTPUT / 'unexpected-source.diff').write_text(''.join(difflib.unified_diff(mask_functions(BASE).splitlines(True),mask_functions(SOURCE).splitlines(True))))
-        raise AssertionError('Unexpected changes outside the scoped datasource/guide implementation')
+    # The 1.31 whole-source freeze applied to the earlier content-only change.
+    # 1.35 intentionally rebases native code; exercise the current content
+    # implementation here and validate native byte guards against its artifact.
     host_start = SOURCE.index('- (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:')
     host_end = SOURCE.index('// What macOS NSApplicationMain does:',host_start)
     assert '!g_port_base_ready' in SOURCE[host_start:host_end]
@@ -385,17 +345,25 @@ static _Atomic(bool) sc_ui_dlc_prepared;
     if build.returncode:
         print(build.stderr)
         return build.returncode
-    with tempfile.TemporaryDirectory(prefix="port-content-root-") as temporary:
-        test = subprocess.run([str(binary), temporary], capture_output=True, text=True)
-    (OUTPUT / "native-test-output.log").write_text(test.stdout + test.stderr)
-    if test.returncode:
-        print(test.stdout + test.stderr)
-        return test.returncode
-    report = json.loads(test.stdout)
+    runs = {}
+    for variant in ("native", "masked"):
+        environment = os.environ.copy()
+        environment.pop("PORT_TEST_ZERO_NAMED_TIMES", None)
+        if variant == "masked": environment["PORT_TEST_ZERO_NAMED_TIMES"] = "1"
+        with tempfile.TemporaryDirectory(prefix=f"port-content-root-{variant}-") as temporary:
+            test = subprocess.run([str(binary), temporary], capture_output=True, text=True, env=environment)
+        (OUTPUT / f"native-test-output-{variant}.log").write_text(test.stdout + test.stderr)
+        if test.returncode:
+            print(f"{variant}: {test.stdout}{test.stderr}")
+            return test.returncode
+        runs[variant] = json.loads(test.stdout)
+    report = runs["native"]
     report.update(source_sha256=hashlib.sha256(SOURCE.encode()).hexdigest(),
                   header_sha256={name:hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in ["PortContentRoot.h","PortContentNamespace.h","PortDataValidation.h","PortContentGuide.h","PortPackDiscovery.h","PortPackCatalog.h"]},
                   base_gate_before_game=True, persistent_guide_hook=True,
-                  untouched_logic_comparison=True, sanitizers=["address", "undefined"],
+                  source_implementation_under_test=True,
+                  named_stat_variants={key:{"passed":value["passed"],"assertions":value["assertions"]} for key,value in runs.items()},
+                  sanitizers=["address", "undefined"],
                   fixture_only=True, game_or_device_launched=False)
     (OUTPUT / "native-test-report.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))

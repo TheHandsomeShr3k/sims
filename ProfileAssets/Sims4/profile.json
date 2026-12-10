@@ -1,20 +1,20 @@
 {
   "schema": 1,
-  "supportedGameVersion": "1.129.39.1230",
-  "runtimeVersion": "1.34",
-  "defaultINIHash": "fdf9d8e0fc03271feabdae499c7c6f6dcb79132d87d9172f733cf9f1c50f9c0b",
+  "supportedGameVersion": "1.130.60.1230",
+  "runtimeVersion": "1.35",
+  "defaultINIHash": "4bedeb59f6356cfe82fd8bed9b43178cc5c523cfbb0d3a5964bbc7c287b90c15",
   "macExecutableSHA256": [
-    "8c48af71e1433c297657eaab90a5809b918bc6e4aa6ec21b5924d2cd03e566b3",
-    "d823676080118582d8ad00da60dc702a51d3e8598982c2866b21cb28511e83cd",
-    "6c04fcecc3c0b6afce50e8b034391f31e41e98a10b1affdde138ed70a8a0aa79"
+    "0dd2e32e5b1b2944332956bc2a1fb0009d403d368cfc855f832dd5fbcd1d5014",
+    "26897e6d139c62216e9e1dd26668674955b525b1daf8f300e50da74a31e4c0e0",
+    "939102ee9cb84c46d68a32bfcae217fa933ee7b418ef2a312b2d8c0b2df26005"
   ],
-  "runtimeArchiveSHA256": "d0876caa3313f64b5c9d6c457db352060230b5c5010f255b89c4aa44a0d17a51",
-  "manifestSHA256": "ac6e6f6202d90a437ae257025e387844e0aff0d39154bf5c888e5f519a6e6f15",
-  "runtimeUncompressedBytes": 165749689,
+  "runtimeArchiveSHA256": "7ba53fc0e5a2996ee1a3c9579cfd322ad113902e306bba3a857358d320d2910b",
+  "manifestSHA256": "565cb1fcc8623712a14588617d162273e0f061722287fc5151281f2a7716703c",
+  "runtimeUncompressedBytes": 160907489,
   "baseDataFiles": [
     {
       "path": "Client/ClientDeltaBuild0.package",
-      "bytes": 1885337278,
+      "bytes": 1887659021,
       "header12": "444250460200000001000000"
     },
     {
@@ -44,17 +44,17 @@
     },
     {
       "path": "Client/ClientDeltaBuild6.package",
-      "bytes": 1635744764,
+      "bytes": 1647173089,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/ClientDeltaBuild7.package",
-      "bytes": 1655770125,
+      "bytes": 1665489886,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/ClientDeltaBuild8.package",
-      "bytes": 1749177805,
+      "bytes": 1763915944,
       "header12": "444250460200000001000000"
     },
     {
@@ -119,97 +119,97 @@
     },
     {
       "path": "Client/Strings_CHS_CN.package",
-      "bytes": 10212766,
+      "bytes": 10599780,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_CHT_CN.package",
-      "bytes": 8172739,
+      "bytes": 8567935,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_CZE_CZ.package",
-      "bytes": 7681155,
+      "bytes": 8097272,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_DAN_DK.package",
-      "bytes": 6297882,
+      "bytes": 6665173,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_DUT_NL.package",
-      "bytes": 7253777,
+      "bytes": 7575664,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_ENG_US.package",
-      "bytes": 6316397,
+      "bytes": 6326991,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_FIN_FI.package",
-      "bytes": 7597689,
+      "bytes": 7957897,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_FRE_FR.package",
-      "bytes": 7081770,
+      "bytes": 7499781,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_GER_DE.package",
-      "bytes": 6682535,
+      "bytes": 7086897,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_ITA_IT.package",
-      "bytes": 6931970,
+      "bytes": 7319279,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_JPN_JP.package",
-      "bytes": 7197508,
+      "bytes": 7643664,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_KOR_KR.package",
-      "bytes": 10347978,
+      "bytes": 10764908,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_NOR_NO.package",
-      "bytes": 6677085,
+      "bytes": 7033946,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_POL_PL.package",
-      "bytes": 7241766,
+      "bytes": 7674231,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_POR_BR.package",
-      "bytes": 7207052,
+      "bytes": 7600913,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_RUS_RU.package",
-      "bytes": 8185643,
+      "bytes": 8632902,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_SPA_ES.package",
-      "bytes": 7510567,
+      "bytes": 7917303,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/Strings_SWE_SE.package",
-      "bytes": 6137301,
+      "bytes": 6500694,
       "header12": "444250460200000001000000"
     },
     {
       "path": "Client/UI.package",
-      "bytes": 181686284,
+      "bytes": 181768726,
       "header12": "444250460200000001000000"
     },
     {
@@ -219,7 +219,7 @@
     },
     {
       "path": "Client/magalog2.package",
-      "bytes": 8282728,
+      "bytes": 8609180,
       "header12": "444250460200000001000000"
     },
     {
@@ -234,7 +234,7 @@
     },
     {
       "path": "Client/thumbnailsdeltabg1.package",
-      "bytes": 299147176,
+      "bytes": 301429826,
       "header12": "444250460200000001000000"
     },
     {
@@ -334,18 +334,18 @@
     },
     {
       "path": "Simulation/Gameplay/base.zip",
-      "bytes": 1830063,
-      "sha256": "91d27491d114a11b108e6f1342c28fdfd52f51afb7dc98fbb5b9e82f3caca6e6"
+      "bytes": 1830061,
+      "sha256": "d467c651faa843966492f7312c20ef66fafa67dea43d647450845a8adab8cc86"
     },
     {
       "path": "Simulation/Gameplay/core.zip",
       "bytes": 332162,
-      "sha256": "2f7d8af79e8fb928c163a20dc5597afb97677d4705accc127a725c0f4d4b5e7f"
+      "sha256": "35a88e4cb5b0ca67b583512a56ee4692a74a7a2a3c9b7ff05bf1ee3705a0eb35"
     },
     {
       "path": "Simulation/Gameplay/simulation.zip",
-      "bytes": 10143292,
-      "sha256": "355e5cd305d229d191baff132147e3a72a226d8a06397fef1536abafe92b8c68"
+      "bytes": 10145779,
+      "sha256": "fb57d9051bd2e7f31e0cabb03b7a3a98d3f3949c4c663958c8cefad14b8d2163"
     },
     {
       "path": "Simulation/Resource.cfg",
@@ -359,7 +359,7 @@
     },
     {
       "path": "Simulation/SimulationDeltaBuild0.package",
-      "bytes": 70466629,
+      "bytes": 70607962,
       "header12": "444250460200000001000000"
     },
     {
@@ -369,7 +369,7 @@
     },
     {
       "path": "Simulation/SimulationPreload.package",
-      "bytes": 53474585,
+      "bytes": 53590904,
       "header12": "444250460200000001000000"
     },
     {
@@ -379,7 +379,7 @@
     },
     {
       "path": "Simulation/magalog2.package",
-      "bytes": 134190,
+      "bytes": 144135,
       "header12": "444250460200000001000000"
     }
   ],
@@ -533,5 +533,19 @@
     "EP27": 147,
     "EP28": 148,
     "EP29": 149
-  }
+  },
+  "baseDataFileVariants": [
+    {
+      "path": "Client/UI.package",
+      "bytes": 181768726,
+      "sha256": "f6b105ad6d8e63b10a8cca6d71f955b0afa927b64eef5169c6482ef16eab8ac7",
+      "header12": "444250460200000001000000"
+    },
+    {
+      "path": "Client/UI.package",
+      "bytes": 181888241,
+      "sha256": "3b7dea38cd15bd1d561d2229a6681b29a35ee15dd33311bfeb14052a12bdb28d",
+      "header12": "444250460200000001000000"
+    }
+  ]
 }

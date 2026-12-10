@@ -507,12 +507,41 @@ private struct ExportView: View {
                 if model.isBusy || !model.activity.isEmpty {
                     VStack(alignment: .leading, spacing: 13) {
                         HStack {
-                            if model.isBusy { ProgressView().controlSize(.small) }
-                            Text(model.isBusy ? LT(model.status) : L("Buildverlauf", "Build activity")).font(SimsTheme.font(17, weight: 800))
+                            Text(model.isBusy && model.status == "Datenübernahme" ? L("Datenübernahme", "Copying game data") :
+                                 (model.isBusy ? LT(model.status) : L("Buildverlauf", "Build activity")))
+                                .font(SimsTheme.font(17, weight: 800))
                             Spacer()
                             if model.lastExport != nil {
                                 Label(L("Archiv geprüft", "Archive checked"), systemImage: "checkmark.circle")
                                     .font(SimsTheme.font(12)).foregroundStyle(SimsTheme.green)
+                            }
+                        }
+                        if model.isBusy {
+                            if model.status == "Datenübernahme", let completed = model.exportCompletedBytes,
+                               let total = model.exportTotalBytes, total > 0 {
+                                let shown = min(max(completed, 0), total)
+                                let percent = Int(Double(shown) * 100 / Double(total))
+                                ProgressView(value: Double(shown), total: Double(total))
+                                    .progressViewStyle(.linear)
+                                    .tint(SimsTheme.green)
+                                    .accessibilityLabel(L("Datenübernahme", "Copying game data"))
+                                    .accessibilityValue("\(percent) % · \(model.byteLabel(shown)) / \(model.byteLabel(total))")
+                                Text("\(percent) % · \(model.byteLabel(shown)) " + L("von", "of") + " \(model.byteLabel(total))")
+                                    .font(SimsTheme.font(12)).foregroundStyle(SimsTheme.muted)
+                                if let detail = model.exportDetail {
+                                    Text(LT(detail)).font(.system(size: 11, design: .monospaced))
+                                        .foregroundStyle(SimsTheme.muted)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .accessibilityLabel(L("Aktuelle Datei", "Current file") + ": " + detail)
+                                }
+                            } else {
+                                ProgressView().progressViewStyle(.linear).tint(SimsTheme.green)
+                                    .accessibilityLabel(L("Vorgang läuft", "Operation in progress"))
+                                if model.status == "Verpacken", let bytes = model.exportCompletedBytes {
+                                    Text("\(model.byteLabel(bytes)) " + L("ins Archiv geschrieben", "written to archive"))
+                                        .font(SimsTheme.font(12)).foregroundStyle(SimsTheme.muted)
+                                }
                             }
                         }
                         Text(model.activity.map(LT).joined(separator: "\n")).font(.system(size: 11, design: .monospaced))

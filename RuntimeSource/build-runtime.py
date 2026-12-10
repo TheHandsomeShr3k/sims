@@ -32,14 +32,14 @@ def main():
     log = build.stdout + build.stderr
     (output / "build-output.log").write_text(log)
     report = {
-        "version": "1.34", "base_version": "1.33",
+        "version": "1.35", "base_version": "1.34",
         "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "source_sha256": sha(source / "SimsCompat.m"),
         "content_root_header_sha256": sha(source / "PortContentRoot.h"),
         "headers_sha256": {name:sha(source / name) for name in ["PortContentRoot.h","PortContentNamespace.h","PortDataValidation.h","PortContentGuide.h","PortPackDiscovery.h","PortPackCatalog.h"]},
         "command": command, "exit_code": build.returncode,
         "warnings": log.count("warning:"), "device_tested": False,
-        "scope": "Initial local display name from the build's SimsLocalDisplayName metadata; existing on-device profiles are preserved. Existing content validation, native publishers, authentication and health-reference schema retained."
+        "scope": "Sims 4 1.130.60.1230 native ABI and content profile. Local display-name seeding preserves existing on-device profiles."
     }
     if build.returncode == 0:
         validation = subprocess.run(["xcrun", "dyld_info", "-validate_only", str(library)],

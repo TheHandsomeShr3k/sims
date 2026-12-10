@@ -5,6 +5,47 @@ import Testing
 
 @Suite("Supported Sims content assembly")
 struct SimsBuildTests {
+    private func makeSUT() -> PortEngine { PortEngine() }
+
+    @Test("A verified mode-specific UI variant exports its actual base-data manifest", .timeLimit(.minutes(1)))
+    func exportsVerifiedBaseVariant() async throws {
+        let fixture = try SimsFixture()
+        defer { fixture.remove() }
+        let file = fixture.mac.appending(path: "Contents/Data/Client/base.package")
+        let original = try Data(contentsOf: file)
+        var offline = original
+        offline.append(contentsOf: [1, 2, 3, 4])
+        let profileURL = fixture.profile.appending(path: "profile.json")
+        var metadata = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: profileURL)) as? [String: Any])
+        metadata["baseDataFileVariants"] = [original, offline].map { bytes in
+            ["path": "Client/base.package", "bytes": bytes.count,
+             "header12": bytes.prefix(12).map { String(format: "%02x", $0) }.joined(),
+             "sha256": fixture.digest(bytes)] as [String: Any]
+        }
+        try JSONSerialization.data(withJSONObject: metadata).write(to: profileURL)
+        try offline.write(to: file)
+        let engine = makeSUT()
+        let profile = try await engine.loadSimsProfile(at: fixture.profile)
+        let source = try await engine.inspectSimsSource(macApp: fixture.mac, packsRoot: nil, profile: profile)
+        let plan = try await engine.planSimsBuild(source: source, selectedPackIDs: [], profile: profile)
+        let output = fixture.root.appending(path: "variant.ipa")
+        _ = try await engine.buildSims(plan: plan, to: output, onProgress: { _ in })
+        let app = try fixture.unpack(output, name: "variant")
+        let manifest = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: app.appending(path: "GameData/PortToIosDataManifest.json"))) as? [String: Any])
+        let entries = try #require(manifest["files"] as? [[String: Any]])
+        let entry = try #require(entries.first { $0["path"] as? String == "Client/base.package" })
+        #expect(entry["bytes"] as? Int == offline.count)
+        #expect(entry.count == 3)
+        #expect(try Data(contentsOf: app.appending(path: "GameData/Content/Data/Client/base.package")) == offline)
+        // Same size and DBPF header cannot authorize an unknown modification.
+        offline[20] ^= 1
+        try offline.write(to: file)
+        await #expect(throws: PortError.self) { try await engine.inspectSimsSource(macApp: fixture.mac, packsRoot: nil, profile: profile) }
+        try original.write(to: file)
+        let originalSource = try await engine.inspectSimsSource(macApp: fixture.mac, packsRoot: nil, profile: profile)
+        #expect(originalSource.baseByteCount == source.baseByteCount - 4)
+    }
+
     @Test("Compatible native packs absent from the pinned inventory are discovered and embedded", .timeLimit(.minutes(1)))
     func discoversAdditionalPacks() async throws {
         let fixture = try SimsFixture()
@@ -135,7 +176,22 @@ struct SimsBuildTests {
         #expect(source.packs.allSatisfy { $0.valid })
         let plan = try await engine.planSimsBuild(source: source, selectedPackIDs: ["EP01"], profile: profile)
         let output = fixture.root.appending(path: "selected.ipa")
-        let receipt = try await engine.buildSims(plan: plan, to: output, onProgress: { _ in })
+        let events = ExportEventRecorder()
+        let receipt = try await engine.buildSims(plan: plan, to: output, onProgress: { events.record($0) })
+        let reported = events.snapshot()
+        let dataEvents = reported.filter { $0.stage == "Datenübernahme" }
+        let first = try #require(dataEvents.first)
+        let last = try #require(dataEvents.last)
+        #expect(first.completedBytes == 0)
+        #expect(first.totalBytes == plan.contentByteCount)
+        #expect(last.completedBytes == plan.contentByteCount)
+        #expect(dataEvents.allSatisfy { $0.totalBytes == plan.contentByteCount })
+        #expect(zip(dataEvents, dataEvents.dropFirst()).allSatisfy { ($0.completedBytes ?? -1) <= ($1.completedBytes ?? -1) })
+        let copyIndex = try #require(reported.firstIndex { $0.stage == "Datenübernahme" })
+        let packIndex = try #require(reported.firstIndex { $0.stage == "Verpacken" })
+        let verifyIndex = try #require(reported.firstIndex { $0.stage == "Verifizieren" })
+        #expect(copyIndex < packIndex && packIndex < verifyIndex)
+        #expect(reported.filter { $0.stage == "Verpacken" }.allSatisfy { $0.totalBytes == nil })
         #expect(receipt.selectedPackIDs == ["EP01"])
         #expect(receipt.contentFileCount == 12)
         #expect(receipt.contentMode == .embedded)

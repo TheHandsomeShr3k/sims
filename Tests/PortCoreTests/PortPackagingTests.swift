@@ -140,7 +140,16 @@ struct PortPackagingTests {
         #expect(before.isDeviceIOS)
 
         let output = fixture.root.appending(path: "Output with spaces.ipa")
-        let returned = try await sut.export(app: app, to: output, onProgress: { _ in })
+        let events = ExportEventRecorder()
+        let returned = try await sut.export(app: app, to: output, onProgress: { events.record($0) })
+        let reported = events.snapshot()
+        let packing = try #require(reported.firstIndex { $0.stage == "Verpacken" })
+        let verifying = try #require(reported.firstIndex { $0.stage == "Verifizieren" })
+        #expect(packing < verifying)
+        #expect(reported[packing].completedBytes == nil && reported[packing].totalBytes == nil)
+        #expect(reported.dropFirst(verifying).allSatisfy { $0.stage != "Verpacken" })
+        #expect(reported.last?.stage == "Fertig")
+        #expect(reported.filter { $0.stage == "Verpacken" }.allSatisfy { $0.totalBytes == nil })
         #expect(returned.lastPathComponent == output.lastPathComponent)
         #expect(try Data(contentsOf: app.appending(path: "Fixture")) == sourceBinary)
         #expect(FileManager.default.fileExists(atPath: app.appending(path: "embedded.mobileprovision").path))
@@ -160,6 +169,37 @@ struct PortPackagingTests {
         let leftovers = try FileManager.default.contentsOfDirectory(atPath: fixture.root.path).filter { $0.hasPrefix(".porttoios-") }
         #expect(leftovers.isEmpty)
     }
+
+    @Test("Cancellation at packaging start stops before verification", .timeLimit(.minutes(1)))
+    func cancellationAtPackagingStartStopsBeforeVerification() async throws {
+        let fixture = try Fixture()
+        defer { fixture.remove() }
+        let app = try fixture.app()
+        let output = fixture.root.appending(path: "cancelled.ipa")
+        let events = ExportEventRecorder()
+        let sut = makeSUT()
+        let task = Task {
+            try await sut.export(app: app, to: output) { event in
+                events.record(event)
+                if event.stage == "Verpacken" {
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+            }
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+        let reported = events.snapshot()
+        #expect(reported.contains { $0.stage == "Verpacken" })
+        #expect(!reported.contains { $0.stage == "Verifizieren" || $0.stage == "Fertig" })
+        #expect(!FileManager.default.fileExists(atPath: output.path))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: fixture.root.path).allSatisfy { !$0.hasPrefix(".porttoios-") })
+    }
+}
+
+final class ExportEventRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var events: [ExportEvent] = []
+    func record(_ event: ExportEvent) { lock.withLock { events.append(event) } }
+    func snapshot() -> [ExportEvent] { lock.withLock { events } }
 }
 
 private struct Fixture {

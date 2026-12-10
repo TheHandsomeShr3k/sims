@@ -115,10 +115,28 @@ extension PortEngine {
         info["PortToIosBundledContent"] = fresh.contentMode == .embedded
         info["SimsLocalDisplayName"] = fresh.localDisplayName
         try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: infoURL, options: .atomic)
+        if let source = fresh.source {
+            // A reviewed Mac mode can replace UI.package. Bind the device's
+            // base-data check to the exact variant inspected for this export.
+            let files = source.baseFiles.map { item in
+                let file = item.expected
+                return SimsContentFile(path: file.path, bytes: file.bytes,
+                                       sha256: file.header12 == nil ? file.sha256 : nil,
+                                       header12: file.header12)
+            }
+            let manifest = SimsBaseDataManifest(schema: 1, baseGameVersion: freshProfile.supportedGameVersion, files: files)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+            try encoder.encode(manifest).write(to: gameData.appending(path: "PortToIosDataManifest.json"), options: .atomic)
+        }
         var records: [SimsContentRecord] = []
         if fresh.contentMode == .embedded {
             try fm.createDirectory(at: content, withIntermediateDirectories: false)
             var completed: Int64 = 0
+            if fresh.contentByteCount > 0 {
+                onProgress(.init(stage: "Datenübernahme", message: "Spieldaten in die Arbeitskopie übernehmen …",
+                                 completedBytes: 0, totalBytes: fresh.contentByteCount))
+            }
             let rawArchiveBytes = fresh.contentByteCount + freshProfile.metadata.runtimeUncompressedBytes
             let archiveReserve = rawArchiveBytes + rawArchiveBytes / 1_000 + 64 * 1_024 * 1_024
             for (index, item) in fresh.files.enumerated() {
@@ -136,7 +154,8 @@ extension PortEngine {
                                               reserveForArchive: archiveReserve) { bytes in
                     let value = ByteCountFormatter.string(fromByteCount: baseProgress + bytes, countStyle: .file)
                     let total = ByteCountFormatter.string(fromByteCount: fresh.contentByteCount, countStyle: .file)
-                    onProgress(.init(stage: "Inhalte", message: "\(index + 1)/\(fresh.files.count) · \(value) von \(total) · \(item.relativeDestination)"))
+                    onProgress(.init(stage: "Datenübernahme", message: "\(index + 1)/\(fresh.files.count) · \(value) von \(total) · \(item.relativeDestination)",
+                                     completedBytes: baseProgress + bytes, totalBytes: fresh.contentByteCount))
                 }
                 completed += item.expected.bytes
                 records.append(.init(path: item.relativeDestination, bytes: item.expected.bytes, sha256: digest))
@@ -155,6 +174,12 @@ extension PortEngine {
                                 contentByteCount: fresh.contentByteCount, contentFileCount: fresh.contentFileCount,
                                 contentMode: fresh.contentMode)
     }
+}
+
+private struct SimsBaseDataManifest: Codable {
+    let schema: Int
+    let baseGameVersion: String
+    let files: [SimsContentFile]
 }
 
 private struct SimsContentRecord: Codable {
@@ -223,8 +248,7 @@ private func copySimsFile(source: URL, destination: URL, expectedBytes: Int64, e
     var hash = SHA256()
     var consumed: Int64 = 0
     var lastProgress: Int64 = 0
-    while let chunk = try sourceHandle.read(upToCount: 1_048_576), !chunk.isEmpty {
-        try Task.checkCancellation()
+    try forEachFileChunk(sourceHandle) { chunk in
         consumed += Int64(chunk.count)
         guard consumed <= expectedBytes else { throw PortError.invalid("Die Quelle wächst während des Kopierens: \(source.lastPathComponent).") }
         if consumed == Int64(chunk.count), let expectedHeader12 {
@@ -280,8 +304,7 @@ private func simsBuildHash(_ url: URL) throws -> String {
         throw PortError.invalid("Die geprüfte Datei ist keine reguläre Datei.")
     }
     var hash = SHA256()
-    while let data = try handle.read(upToCount: 1_048_576), !data.isEmpty {
-        try Task.checkCancellation()
+    try forEachFileChunk(handle) { data in
         hash.update(data: data)
     }
     return hash.finalize().map { String(format: "%02x", $0) }.joined()

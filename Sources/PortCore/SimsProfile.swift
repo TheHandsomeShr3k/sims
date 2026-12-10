@@ -114,6 +114,7 @@ struct SimsProfileMetadata: Codable, Sendable {
     let manifestSHA256: String
     let runtimeUncompressedBytes: Int64
     let baseDataFiles: [SimsContentFile]
+    let baseDataFileVariants: [SimsContentFile]?
     let nativePackIDs: [String: Int]?
 }
 
@@ -152,6 +153,24 @@ extension PortEngine {
         }
         try simsValidateFileList(metadata.baseDataFiles)
         guard !metadata.baseDataFiles.isEmpty else { throw PortError.invalid("Dem Profil fehlt das Grundspiel-Inventar.") }
+        if let variants = metadata.baseDataFileVariants {
+            let base = Dictionary(uniqueKeysWithValues: metadata.baseDataFiles.map { ($0.path, $0) })
+            guard !variants.isEmpty, variants.count <= 64 else {
+                throw PortError.invalid("Das Profil enthält eine ungültige Liste von Inhaltsvarianten.")
+            }
+            for variant in variants {
+                try simsValidateFileList([variant])
+                guard let original = base[variant.path], variant.sha256 != nil,
+                      (variant.header12 != nil) == (original.header12 != nil) else {
+                    throw PortError.invalid("Eine Inhaltsvariante ist nicht durch einen vollständigen Prüfwert abgesichert.")
+                }
+            }
+            for group in Dictionary(grouping: variants, by: \.path).values {
+                guard (2...4).contains(group.count), Set(group.compactMap(\.sha256)).count == group.count else {
+                    throw PortError.invalid("Die Inhaltsvarianten sind unvollständig oder doppelt.")
+                }
+            }
+        }
         let manifestData = try simsReadSmallRegular(root.appending(path: "SimsPackManifest.json"), limit: 4 * 1_024 * 1_024)
         guard simsDigest(manifestData) == metadata.manifestSHA256 else {
             throw PortError.invalid("Das Pack-Inventar passt nicht zum Portierungsprofil.")
@@ -216,7 +235,16 @@ extension PortEngine {
             throw PortError.invalid("Die Programmdatei wurde nicht für dieses Portierungsprofil geprüft. Bitte die passende Installation verwenden.")
         }
         let dataRoot = try simsDirectory(contents.appending(path: "Data"))
-        let baseFiles = try simsValidateInventory(root: dataRoot, expected: profile.metadata.baseDataFiles,
+        let variants = Dictionary(grouping: profile.metadata.baseDataFileVariants ?? [], by: \.path)
+        let baseInventory = try profile.metadata.baseDataFiles.map { original in
+            guard let choices = variants[original.path] else { return original }
+            let digest = try simsHashFile(dataRoot.appending(path: original.path))
+            guard let selected = choices.first(where: { $0.sha256 == digest }) else {
+                throw PortError.invalid("\(original.path) entspricht keiner geprüften Original- oder Modusvariante.")
+            }
+            return selected
+        }
+        let baseFiles = try simsValidateInventory(root: dataRoot, expected: baseInventory,
                                                  destinationPrefix: "Data")
         let baseBytes = try simsSum(baseFiles.map(\.expected.bytes))
         let fm = FileManager.default
@@ -429,8 +457,7 @@ private func simsHashFile(_ url: URL) throws -> String {
     defer { try? handle.close() }
     var hash = SHA256()
     var count: Int64 = 0
-    while let chunk = try handle.read(upToCount: 1_048_576), !chunk.isEmpty {
-        try Task.checkCancellation()
+    try forEachFileChunk(handle) { chunk in
         hash.update(data: chunk)
         count = try simsSum([count, Int64(chunk.count)])
         guard count <= before.st_size else { throw PortError.invalid("\(url.lastPathComponent) hat sich während der Prüfung geändert.") }

@@ -1,5 +1,7 @@
 # Gesamt-App-Updates / Whole-app updates
 
+**0.4.3 Build 7:** Die Mac-App wurde gebaut und mit `codesign --verify --deep --strict` geprüft. Auf dem iPhone sind 113 Packs gültig und das Hauptmenü wurde erreicht; Gameplay, Speichern und erneutes Laden sind noch nicht getestet. Das finale IPA wird vor der privaten Auslieferung erneut geprüft; der Drive-Upload ist noch nicht bestätigt.
+
 ## Deutsch
 
 Bei einer neuen Installation ist das öffentliche Repository `TheHandsomeShr3k/sims` als Update-Quelle voreingestellt. Bereits gespeicherte andere Quellen bleiben erhalten. Die Quelle kann gewechselt oder durch Speichern einer leeren Adresse dauerhaft getrennt werden; dann stellt sims. keine Update-Anfragen. Es gibt keine Anmeldung und keine gespeicherten API-Schlüssel. Private Repositories werden nicht unterstützt.
@@ -7,6 +9,8 @@ Bei einer neuen Installation ist das öffentliche Repository `TheHandsomeShr3k/s
 Aus der eingestellten Quelle wird das neueste stabile GitHub-Release geprüft. Die drei Einstellungen sind anfangs eingeschaltet: automatisch prüfen, automatisch herunterladen und ein bereitgestelltes Update beim Beenden installieren. Automatische Prüfungen erfolgen beim Start, sofern die letzte erfolgreiche Prüfung mindestens 24 Stunden zurückliegt, und anschließend alle 24 Stunden. „Jetzt prüfen“ ist unabhängig davon verfügbar. Eine fehlende Quelle, ein fehlendes Release oder ein Fehler wird ausdrücklich angezeigt.
 
 Ein Update ersetzt ausschließlich die gesamte Mac-App: Oberfläche, mitgelieferte Werkzeuge, iOS-Laufzeit, Profile und Fixes. Es aktualisiert keine separate Spielinstallation, heruntergeladenen DLCs oder bereits exportierten IPAs. Auch ein neues App-Release hebt eine Spielversionsgrenze nur dann auf, wenn es tatsächlich ein dafür geeignetes Profil enthält.
+
+Der Export zeigt bei der Datenübernahme echte Bytes und Prozentwerte sowie die aktuelle Datei. Beim Verpacken zeigt er die bereits geschriebenen Archivbytes ohne erfundene Gesamtgröße; die Archivprüfung bleibt unbestimmt. Die iOS-Laufzeit zeigt die boba.-Dateien-Anleitung einmal pro Laufzeitversion oder Anleitung-Update automatisch. Über **Hilfe zu Dateien & Inhalten** lässt sie sich erneut öffnen. Ein App-Update ändert bereits exportierte IPAs nicht.
 
 Der Download wird in einem eigenen privaten Ordner vorbereitet. Vor dem Entpacken werden SHA-256, Archivpfade, Größen und enthaltene relative Symlinks geprüft. Enthaltene Framework-Aliase wie `Python.framework/Versions/Current` sind zulässig; absolute Links, Ausbrüche, Linkzyklen und Archiveinträge unter einem Link werden abgewiesen. Danach werden App-ID, Version, Build, macOS-Mindestversion, Apple-Silicon-Programm, benötigte Komponenten und `codesign --verify --deep --strict` geprüft.
 
@@ -22,6 +26,8 @@ It checks the latest stable release from the selected source. Automatic checks, 
 
 Updates replace the whole Mac application, including bundled tools, iOS runtime, compatibility profiles and fixes. They do not update a game installation, acquire DLCs or modify previously exported IPAs. Game-version compatibility still depends on the profiles actually shipped in the new release.
 
+During export, the app shows actual bytes and percentage for copying game data, including the current file. Packaging shows bytes written without an estimated final archive size; verification remains indeterminate. The iOS runtime presents its boba. Files guide once per runtime version or guide update, and **Files & content help** can reopen it. The first iPhone launch showed the guide; the second reached the 1.130 main menu without showing it again automatically. Gameplay, save and reload remain untested. The final IPA is checked again before private delivery; Drive upload has not yet been confirmed.
+
 The updater verifies checksums, safe archive paths, bounded contents, contained relative framework links, bundle identity, version, minimum macOS, arm64 support, required components and strict code-signature consistency. The local Swift helper waits for the application to quit, checks for other instances, revalidates the package and uses an atomic replacement with a retained backup and rollback. Active exports and Mac operations block installation. Failures are reported at the next launch and automatic retry pauses. Installation needs a writable application folder and never requests elevation or executes downloaded scripts.
 
 Current builds use ad-hoc signatures. Those signatures establish bundle consistency, not a verified publisher identity. Trust comes from the selected repository, which defaults to the official project repository and can be changed or disconnected. SHA-256 cannot protect against an attacker who can replace both release assets and their manifest.
@@ -35,19 +41,19 @@ A manifest has this schema (replace the illustrative SHA-256 values with generat
 ```json
 {
   "schema": 1,
-  "version": "0.4.2",
-  "build": 6,
+  "version": "0.4.3",
+  "build": 7,
   "bundleIdentifier": "dev.porttoios.mac",
   "minimumMacOS": "14.0",
   "architecture": "arm64",
-  "asset": "sims-0.4.2-macOS.zip",
+  "asset": "sims-0.4.3-macOS.zip",
   "sha256": "<64 lowercase hex characters>",
   "components": {
-    "app": "0.4.2",
-    "runtime": "1.34",
+    "app": "0.4.3",
+    "runtime": "1.35",
     "profiles": "sha256:<profile inventory digest>",
     "tools": "sha256:<Mac controller digest>",
-    "fixes": "1.34"
+    "fixes": "1.35"
   },
   "requiredFiles": [
     "Contents/Info.plist",
@@ -55,6 +61,7 @@ A manifest has this schema (replace the illustrative SHA-256 values with generat
     "Contents/MacOS/SimsUpdateInstaller",
     "Contents/Resources/MacModes/controller/sims4_modes",
     "Contents/Resources/MacModes/profiles/1.129.39.1230-arm64.json",
+    "Contents/Resources/MacModes/profiles/1.130.60.1230-arm64.json",
     "Contents/Resources/Sims4/profile.json",
     "Contents/Resources/Sims4/runtime.zip",
     "Contents/Resources/Sims4/SimsPackManifest.json"
@@ -73,7 +80,7 @@ From the project directory, after building and packaging the app:
 ```sh
 python3 scripts/make-update-release.py \
   --app dist/sims.app \
-  --archive ../sims-0.4.2-macOS.zip \
+  --archive ../sims-0.4.3-macOS.zip \
   --output ../sims-release-metadata
 ```
 

@@ -1,28 +1,41 @@
 {
-  "runtime_version": "1.34",
-  "game_version": "1.129.39.1230",
-  "original_files_preserved": 112,
-  "original_files": 114,
+  "runtime_version": "1.35",
+  "game_version": "1.130.60.1230",
+  "native_preparation_sha256": "d781d4bea6dd3c9e574ff8c5fc3c3e1d333bd61ed8cd29c2adf1b235db2952a4",
+  "source_main_sha256": "0dd2e32e5b1b2944332956bc2a1fb0009d403d368cfc855f832dd5fbcd1d5014",
+  "native_files": {
+    "TheSims4": "43a6ea85b917ee2d93b4952f7ee895a2d257fa86e64e9d16f8f5a84d0491c0dd",
+    "Frameworks/Simulation.dylib": "d81c08d6aeee4a41d272a26c777453b18129af7e754f259bcf7ea51c0c25c1fd",
+    "Frameworks/libpython370.dylib": "b3cbcac82e305553ba6f542f2c8973b9f9d66b9a21d7184ba297de421b1fdb10",
+    "Frameworks/lib-dynload/select.dylib": "e80de32f6e5ffa1fbab7acf186e8592dab6b605c233af465848029ac09795ce0",
+    "Frameworks/lib-dynload/_socket.dylib": "3ea90012cec9ff65491f1e651c4077a28e397f1aa0341666b551ab22a19bdf40",
+    "Frameworks/lib-dynload/_scproxy.dylib": "68b9abb9ea5c1af2362128de84a4f84667cd64e7a5b508054b0d55c921f43bba",
+    "Frameworks/lib-dynload/_posixsubprocess.dylib": "8c56badb9ed47c4f19ba67682c321dd71db012a34ddea56c0ac36e491d7e9789",
+    "Frameworks/lib-dynload/cython_utils.dylib": "9c78d3e3fff4dfe717dc2c5874ca343ad202d32206dd0965e6868ae0be242f78",
+    "Frameworks/lib-dynload/pyexpat.dylib": "e4cd6306efc6cd291c28f72c572b664744cc5f24ebddc52da67fd6b04e54b015",
+    "Frameworks/lib-dynload/unicodedata.dylib": "095a378f2785a5c25a8074064d2d8d63ef2757ac096bfa8ff2a1565026301991",
+    "Frameworks/SimsCompat.dylib": "293e5f41cc26630c2faa3e8a8ac432ce48a281e323de48db0cfbba5f011ec1da"
+  },
   "changed_files": [
     "Info.plist",
-    "Frameworks/SimsCompat.dylib"
+    "Frameworks/SimsCompat.dylib",
+    "GameData/SimsPackManifest.json"
   ],
   "added_files": [
-    "GameData/PortToIosDataManifest.json"
+    "GameData/PortToIosDataManifest.json",
+    "Brand/BobaBaloo2-OFL.txt",
+    "Brand/BobaBaloo2.ttf",
+    "Brand/sims-crystal@3x.png",
+    "Brand/sims-wordmark-dark@3x.png",
+    "Brand/sims-wordmark-light@3x.png"
   ],
-  "shim_sha256": "b7cf94b080682385a10ed266cb440009a2a0d29c6d128c264672a6a7c9d6d9f6",
-  "runtime_archive_sha256": "d0876caa3313f64b5c9d6c457db352060230b5c5010f255b89c4aa44a0d17a51",
+  "shim_sha256": "293e5f41cc26630c2faa3e8a8ac432ce48a281e323de48db0cfbba5f011ec1da",
+  "runtime_archive_sha256": "7ba53fc0e5a2996ee1a3c9579cfd322ad113902e306bba3a857358d320d2910b",
   "base_data_files": 74,
-  "base_data_bytes": 20863624552,
+  "base_data_bytes": 20911525796,
   "native_pack_ids": 149,
   "dynamic_pack_discovery": true,
   "game_data_embedded_in_template": false,
   "device_test": false,
-  "local_profile_seed": true,
-  "previous_runtime_archive_sha256": "796f4adf9740dd58afd63ca228dce3e59f253c7fe082d81f00baaf8256e822f1",
-  "template_update_changed_entries": [
-    "Payload/TheSims4.app/Frameworks/SimsCompat.dylib",
-    "Payload/TheSims4.app/Info.plist"
-  ],
-  "bounded_catalog_retry": 1
+  "local_profile_seed": true
 }

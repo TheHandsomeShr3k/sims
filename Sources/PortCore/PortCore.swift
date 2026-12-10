@@ -23,9 +23,13 @@ public struct PackEntry: Identifiable, Sendable {
 public struct ExportEvent: Sendable {
     public let stage: String
     public let message: String
-    public init(stage: String, message: String) {
+    public let completedBytes: Int64?
+    public let totalBytes: Int64?
+    public init(stage: String, message: String, completedBytes: Int64? = nil, totalBytes: Int64? = nil) {
         self.stage = stage
         self.message = message
+        self.completedBytes = completedBytes
+        self.totalBytes = totalBytes
     }
 }
 
@@ -166,7 +170,26 @@ func finalizeStagedIOSApp(stagedApp: URL, stage: URL, output: URL,
     }
     let archive = stage.appending(path: "Export.zip")
     onProgress(.init(stage: "Verpacken", message: "Payload als unsigniertes IPA-Archiv komprimieren …"))
-    try await command("/usr/bin/ditto", ["-c", "-k", "--keepParent", "--norsrc", "--noextattr", payload.path, archive.path])
+    let monitor = Task.detached(priority: .utility) {
+        var lastBytes: Int64 = -1
+        while !Task.isCancelled {
+            if let bytes = (try? FileManager.default.attributesOfItem(atPath: archive.path)[.size] as? NSNumber)?.int64Value,
+               bytes >= 0, bytes != lastBytes {
+                lastBytes = bytes
+                onProgress(.init(stage: "Verpacken", message: "Archiv wird geschrieben", completedBytes: bytes))
+            }
+            try? await Task.sleep(for: .milliseconds(750))
+        }
+    }
+    do {
+        try await command("/usr/bin/ditto", ["-c", "-k", "--keepParent", "--norsrc", "--noextattr", payload.path, archive.path])
+    } catch {
+        monitor.cancel()
+        await monitor.value
+        throw error
+    }
+    monitor.cancel()
+    await monitor.value
     try Task.checkCancellation()
     onProgress(.init(stage: "Verifizieren", message: "Archivintegrität und Payload-Struktur prüfen …"))
     // ditto stores UTF-8 bytes but may omit the ZIP UTF-8 flag. Validate the
@@ -290,8 +313,7 @@ func fileManifest(_ entries: [FileEntry], root: URL) throws -> [String: String] 
             defer { try? handle.close() }
             var hash = SHA256()
             var length = 0
-            while let chunk = try handle.read(upToCount: 1_048_576), !chunk.isEmpty {
-                try Task.checkCancellation()
+            try forEachFileChunk(handle) { chunk in
                 hash.update(data: chunk)
                 length += chunk.count
             }
@@ -398,7 +420,7 @@ private enum MachO {
         let known: [[UInt8]] = [[0xCF,0xFA,0xED,0xFE],[0xCE,0xFA,0xED,0xFE],[0xFE,0xED,0xFA,0xCF],[0xFE,0xED,0xFA,0xCE],
                                 [0xCA,0xFE,0xBA,0xBE],[0xCA,0xFE,0xBA,0xBF],[0xBE,0xBA,0xFE,0xCA],[0xBF,0xBA,0xFE,0xCA]]
         guard known.contains(magic) else { return nil }
-        let data = try Data(contentsOf: url, options: .mappedIfSafe)
+        let data = try mapRegularFileReadOnly(url)
         let malformed = PortError.invalid("Beschädigte oder nicht unterstützte Mach-O-Struktur: \(url.lastPathComponent).")
         func u32(_ at: Int, little: Bool) throws -> UInt32 {
             guard at >= 0, at <= data.count - 4 else { throw malformed }
@@ -522,7 +544,7 @@ enum ZIPDirectory {
     /// Reads only ZIP metadata through a memory mapping; does not decompress or
     /// load game resources into memory. Multi-volume/encrypted archives are refused.
     static func validateAndMarkUTF8(_ url: URL, markUTF8: Bool = true, requireRegularEntries: Bool = false) throws -> [String] {
-        let data = try Data(contentsOf: url, options: .mappedIfSafe)
+        let data = try mapRegularFileReadOnly(url)
         let invalid = PortError.invalid("Das erzeugte ZIP besitzt eine beschädigte oder nicht unterstützte Verzeichnisstruktur.")
         func u16(_ offset: Int) throws -> UInt16 {
             guard offset >= 0, offset <= data.count - 2 else { throw invalid }

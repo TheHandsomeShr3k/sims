@@ -13,7 +13,7 @@
 #include <unistd.h>
 
 /* Small trusted bundle inventory; bulk DBPF data is size/header checked, while
- * configuration and archive bytes are hashed in bounded streaming chunks. */
+ * configuration, archives and reviewed mode variants are hashed in bounded chunks. */
 enum { SCPortDataManifestLimit = 1024 * 1024, SCPortDataFileLimit = 512,
        SCPortDataDepthLimit = 64 };
 
@@ -223,6 +223,24 @@ static bool sc_port_data_json_unique(NSData *bytes) {
     return cursor == end;
 }
 
+/* UI.package can be the original or a reviewed offline-mode resource. Keep
+ * both full hashes in runtime-only exports, where no source was selected yet. */
+static bool sc_port_data_variants_valid(id value, int64_t primaryLength) {
+    if (![value isKindOfClass:NSArray.class] || [value count] < 2 || [value count] > 4) return false;
+    NSMutableSet<NSData *> *seen = [NSMutableSet new];
+    bool primaryPresent = false;
+    for (id item in value) {
+        int64_t length;unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+        if (![item isKindOfClass:NSDictionary.class] || [item count] != 2 ||
+            !sc_port_data_integer(item[@"bytes"], &length) || length < 12 ||
+            !sc_port_data_hex(item[@"sha256"], digest, sizeof digest)) return false;
+        NSData *key = [NSData dataWithBytes:digest length:sizeof digest];
+        if ([seen containsObject:key]) return false;
+        [seen addObject:key];primaryPresent |= length == primaryLength;
+    }
+    return primaryPresent;
+}
+
 static BOOL sc_port_data_validate(int bundleRootFD, int dataRootFD, NSString **reason) {
     if (reason) *reason = nil;
     struct stat dataRoot;
@@ -246,16 +264,19 @@ static BOOL sc_port_data_validate(int bundleRootFD, int dataRootFD, NSString **r
     NSDictionary *object = parsed;
     int64_t schema;
     if (!sc_port_data_integer(object[@"schema"], &schema) || schema != 1 ||
-        ![object[@"baseGameVersion"] isEqual:@"1.129.39.1230"])
-        return sc_port_data_fail(reason, @"Das Manifest passt nicht zur unterstützten Spielversion 1.129.39.1230.");
+        ![object[@"baseGameVersion"] isEqual:@"1.130.60.1230"])
+        return sc_port_data_fail(reason, @"Das Manifest passt nicht zur unterstützten Spielversion 1.130.60.1230.");
     NSArray *files = object[@"files"];
     if (![files isKindOfClass:NSArray.class] || !files.count || files.count > SCPortDataFileLimit)
         return sc_port_data_fail(reason, @"Das Manifest enthält keine gültige Liste der Basisdaten.");
     NSMutableSet<NSString *> *seen = [NSMutableSet new];
     for (id item in files) {
-        if (![item isKindOfClass:NSDictionary.class] || [item count] != 3)
+        if (![item isKindOfClass:NSDictionary.class])
             return sc_port_data_fail(reason, @"Ein Eintrag im Datenmanifest ist ungültig.");
         NSDictionary *entry = item;
+        NSArray *variants = entry[@"variants"];
+        if (entry.count != (variants ? 4u : 3u))
+            return sc_port_data_fail(reason, @"Ein Eintrag im Datenmanifest ist ungültig.");
         NSString *relative = entry[@"path"];
         int64_t length;
         bool dbpf = [relative isKindOfClass:NSString.class] &&
@@ -264,7 +285,8 @@ static BOOL sc_port_data_validate(int bundleRootFD, int dataRootFD, NSString **r
         if (!sc_port_data_relative(relative) || !sc_port_data_integer(entry[@"bytes"], &length) ||
             [seen containsObject:relative.lowercaseString] ||
             !sc_port_data_hex(entry[dbpf ? @"header12" : @"sha256"], expected, dbpf ? 12 : CC_SHA256_DIGEST_LENGTH) ||
-            (dbpf && (length < 12 || memcmp(expected, "DBPF", 4))))
+            (dbpf && (length < 12 || memcmp(expected, "DBPF", 4))) ||
+            (variants && (!dbpf || !sc_port_data_variants_valid(variants, length))))
             return sc_port_data_fail(reason, @"Ein Pfad oder Prüfwert im Datenmanifest ist ungültig.");
         [seen addObject:relative.lowercaseString];
         SCPortDataPath file;
@@ -273,7 +295,24 @@ static BOOL sc_port_data_validate(int bundleRootFD, int dataRootFD, NSString **r
         bool valid = false;
         @try {
             unsigned index = file.count - 1;
-            if (file.identity[index].st_size == length) {
+            if (variants) {
+                int64_t actualLength = file.identity[index].st_size;
+                bool candidate = false;
+                for (NSDictionary *variant in variants)
+                    candidate |= [variant[@"bytes"] longLongValue] == actualLength;
+                unsigned char header[12], digest[CC_SHA256_DIGEST_LENGTH];
+                if (candidate && sc_port_data_pread_all(file.descriptors[index], header, sizeof header, 0) &&
+                    !memcmp(header, expected, sizeof header) &&
+                    sc_port_data_hash(file.descriptors[index], actualLength, digest)) {
+                    for (NSDictionary *variant in variants) {
+                        unsigned char variantDigest[CC_SHA256_DIGEST_LENGTH];
+                        if ([variant[@"bytes"] longLongValue] == actualLength &&
+                            sc_port_data_hex(variant[@"sha256"], variantDigest, sizeof variantDigest) &&
+                            !memcmp(digest, variantDigest, sizeof digest)) valid = true;
+                    }
+                    valid &= sc_port_data_path_stable(&file);
+                }
+            } else if (file.identity[index].st_size == length) {
                 unsigned char actual[CC_SHA256_DIGEST_LENGTH] = {0};
                 bool read = dbpf ? sc_port_data_pread_all(file.descriptors[index], actual, 12, 0) :
                                    sc_port_data_hash(file.descriptors[index], length, actual);

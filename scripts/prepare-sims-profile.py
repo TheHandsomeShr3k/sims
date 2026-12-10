@@ -15,15 +15,17 @@ import shutil
 import tempfile
 import zipfile
 
-GAME_VERSION = "1.129.39.1230"
-RUNTIME_VERSION = "1.34"
-INI_HASH = "fdf9d8e0fc03271feabdae499c7c6f6dcb79132d87d9172f733cf9f1c50f9c0b"
-MANIFEST_HASH = "ac6e6f6202d90a437ae257025e387844e0aff0d39154bf5c888e5f519a6e6f15"
-PREVIOUS_SHIM_HASH = "d51fa5eacf10bb652cbb514878a361f7fc91e80797be6a1ab24dbdece2255f63"
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+GAME_VERSION = "1.130.60.1230"
+RUNTIME_VERSION = "1.35"
+INI_HASH = "4bedeb59f6356cfe82fd8bed9b43178cc5c523cfbb0d3a5964bbc7c287b90c15"
+MANIFEST_HASH = "565cb1fcc8623712a14588617d162273e0f061722287fc5151281f2a7716703c"
+ORIGINAL_UI_HASH = "f6b105ad6d8e63b10a8cca6d71f955b0afa927b64eef5169c6482ef16eab8ac7"
+OFFLINE_UI_HASH = "3b7dea38cd15bd1d561d2229a6681b29a35ee15dd33311bfeb14052a12bdb28d"
 MAC_HASHES = [
-    "8c48af71e1433c297657eaab90a5809b918bc6e4aa6ec21b5924d2cd03e566b3",
-    "d823676080118582d8ad00da60dc702a51d3e8598982c2866b21cb28511e83cd",
-    "6c04fcecc3c0b6afce50e8b034391f31e41e98a10b1affdde138ed70a8a0aa79",
+    "0dd2e32e5b1b2944332956bc2a1fb0009d403d368cfc855f832dd5fbcd1d5014",
+    "26897e6d139c62216e9e1dd26668674955b525b1daf8f300e50da74a31e4c0e0",
+    "939102ee9cb84c46d68a32bfcae217fa933ee7b418ef2a312b2d8c0b2df26005",
 ]
 
 
@@ -45,6 +47,8 @@ def main():
     parser.add_argument("--runtime-app", required=True, type=pathlib.Path)
     parser.add_argument("--mac-app", required=True, type=pathlib.Path)
     parser.add_argument("--shim", required=True, type=pathlib.Path)
+    parser.add_argument("--native-report", required=True, type=pathlib.Path)
+    parser.add_argument("--original-ui", required=True, type=pathlib.Path)
     parser.add_argument("--output", type=pathlib.Path,
                         default=pathlib.Path(__file__).resolve().parents[1] / "ProfileAssets/Sims4")
     args = parser.parse_args()
@@ -54,29 +58,51 @@ def main():
     assert runtime.suffix == ".app" and mac.suffix == ".app"
     assert sha256(mac / "Contents/Resources/Default.ini") == INI_HASH, "Unsupported game version"
     assert sha256(mac / "Contents/MacOS/The Sims 4") in MAC_HASHES, "Unsupported source executable"
-    assert sha256(runtime / "Frameworks/SimsCompat.dylib") == PREVIOUS_SHIM_HASH, "Expected frozen 1.30 runtime"
-    manifest = runtime / "GameData/SimsPackManifest.json"
+    native_report = json.loads(args.native_report.read_text())
+    assert native_report["schema"] == 1 and native_report["game_version"] == GAME_VERSION
+    assert native_report["complete"] is True and not native_report["pending"], "Native rebase is incomplete"
+    assert native_report["source_main_sha256"] == MAC_HASHES[0]
+    assert native_report["analysis_main_sha256"] == "207e352646e459c6b0b32e5215e750e09df7786f6ad9283fe96392718efb0caa"
+    for relative, expected in native_report["files"].items():
+        path = pathlib.PurePosixPath(relative)
+        assert not path.is_absolute() and ".." not in path.parts
+        assert sha256(runtime / relative) == expected, f"Native runtime changed: {relative}"
+    assert "TheSims4" in native_report["files"]
+    for key, relative in {
+        "metal_source_sha256": "GameData/res/Metal.metallib",
+        "metal_ios_sha256": "GameData/res/Metal.ios.metallib",
+        "ios_graphics_minimum": "GameData/Resources/GraphicsRules.sgr",
+    }.items():
+        assert sha256(runtime / relative) == native_report["resources"][key], f"Native graphics changed: {relative}"
+    assert sha256(args.original_ui) == ORIGINAL_UI_HASH
+    assert sha256(mac / "Contents/Data/Client/UI.package") in (ORIGINAL_UI_HASH, OFFLINE_UI_HASH)
+    assert sha256(runtime / "GameData/Resources/Default.ini") == INI_HASH
+    manifest = ROOT / "ResourceAssets/MacModes/versions" / GAME_VERSION / "catalog/SimsPackManifest.json"
     assert sha256(manifest) == MANIFEST_HASH, "Unexpected original pack manifest"
     previous_info = plistlib.loads((runtime / "Info.plist").read_bytes())
-    assert previous_info["CFBundleShortVersionString"] == "1.30"
     assert previous_info["CFBundleIdentifier"] == "com.ea.sims4.ipadport"
     source_files = list(regular_tree(runtime))
-    assert len(source_files) == 114, "Unexpected frozen runtime inventory"
     assert not (runtime / "GameData/Content").exists(), "Template must not include external game content"
     with shim.open("rb") as handle:
         assert handle.read(4) == bytes.fromhex("cffaedfe"), "Shim is not a Mach-O binary"
     build_report = json.loads((shim.parent / "build-report.json").read_text())
     assert build_report["version"] == RUNTIME_VERSION, "Runtime version does not match this profile builder"
     assert build_report["dylib_sha256"] == sha256(shim), "Runtime differs from its build report"
+    assert build_report["source_sha256"] == sha256(ROOT / "RuntimeSource/SimsCompat.m"), "Runtime source changed after compilation"
+    for name, digest in build_report["headers_sha256"].items():
+        assert sha256(ROOT / "RuntimeSource" / name) == digest, f"Runtime header changed after compilation: {name}"
     assert build_report["exit_code"] == build_report["warnings"] == build_report["dyld_validation_exit_code"] == 0
 
     base_files = []
     data_root = mac / "Contents/Data"
     for path in regular_tree(data_root):
-        item = {"path": path.relative_to(data_root).as_posix(), "bytes": path.stat().st_size}
+        relative = path.relative_to(data_root).as_posix()
+        if relative == "Client/UI.package":
+            path = args.original_ui
+        item = {"path": relative, "bytes": path.stat().st_size}
         with path.open("rb") as handle:
             header = handle.read(12)
-        if path.suffix.lower() in (".package", ".world"):
+        if pathlib.PurePosixPath(relative).suffix.lower() in (".package", ".world"):
             assert len(header) == 12 and header[:4] == b"DBPF", f"Invalid DBPF: {path}"
             item["header12"] = header.hex()
         else:
@@ -84,10 +110,9 @@ def main():
         base_files.append(item)
     assert len(base_files) == 74, "Unexpected base data inventory"
 
-    frozen_source = pathlib.Path(__file__).resolve().parents[1] / "RuntimeSource/SimsCompat-1.30.m"
-    assert sha256(frozen_source) == "74a529745211717710fad847c2cd8a147a539aaf5a57083570556ff61fe39266"
+    current_source = ROOT / "RuntimeSource/SimsCompat.m"
     table = re.search(r'static const char sc_dlc_native_pack_ids\[149\]\[6\] = \{(.*?)\};',
-                      frozen_source.read_text(), re.S)
+                      current_source.read_text(), re.S)
     assert table is not None, "Missing native pack table"
     native_ids = re.findall(r'"([A-Z]{2}[0-9]{2,3})"', table.group(1))
     assert len(native_ids) == len(set(native_ids)) == 149
@@ -100,12 +125,27 @@ def main():
         staging = pathlib.Path(temp)
         app = staging / "Payload/TheSims4.app"
         shutil.copytree(runtime, app)
+        brand_source = ROOT / "ResourceAssets/Brand"
+        brand_files = list(regular_tree(brand_source))
+        assert {path.name for path in brand_files} >= {
+            "BobaBaloo2.ttf", "BobaBaloo2-OFL.txt",
+            "sims-wordmark-light@3x.png", "sims-wordmark-dark@3x.png",
+        }, "Missing guide brand assets"
+        assert not (app / "Brand").exists(), "Runtime already contains a Brand directory"
+        shutil.copytree(brand_source, app / "Brand")
         shutil.copy2(shim, app / "Frameworks/SimsCompat.dylib")
+        shutil.copy2(manifest, app / "GameData/SimsPackManifest.json")
         info = dict(previous_info)
         info.update(CFBundleShortVersionString=RUNTIME_VERSION, CFBundleVersion=RUNTIME_VERSION,
                     PortToIosBundledContent=True, PortToIosDynamicPacks=True, SimsLocalProfileSeed=True)
+        info["UIAppFonts"] = sorted(set(info.get("UIAppFonts", [])) | {"Brand/BobaBaloo2.ttf"})
         (app / "Info.plist").write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_XML, sort_keys=False))
-        data_manifest = dict(schema=1, baseGameVersion=GAME_VERSION, files=base_files)
+        runtime_files = [dict(item) for item in base_files]
+        for item in runtime_files:
+            if item["path"] == "Client/UI.package":
+                item["variants"] = [dict(bytes=size, sha256=digest) for size, digest in
+                                    [(181768726, ORIGINAL_UI_HASH), (181888241, OFFLINE_UI_HASH)]]
+        data_manifest = dict(schema=1, baseGameVersion=GAME_VERSION, files=runtime_files)
         (app / "GameData/PortToIosDataManifest.json").write_text(json.dumps(data_manifest, indent=2) + "\n")
         all_files = list(regular_tree(app))
         archive = staging / "runtime.zip"
@@ -120,25 +160,31 @@ def main():
             assert len(names) == len(set(names))
             for source in source_files:
                 relative = source.relative_to(runtime).as_posix()
-                if relative not in ("Info.plist", "Frameworks/SimsCompat.dylib"):
+                if relative not in ("Info.plist", "Frameworks/SimsCompat.dylib", "GameData/SimsPackManifest.json", "GameData/PortToIosDataManifest.json"):
                     assert hashlib.sha256(check.read("Payload/TheSims4.app/" + relative)).hexdigest() == sha256(source)
 
         profile = dict(schema=1, supportedGameVersion=GAME_VERSION, runtimeVersion=RUNTIME_VERSION,
                        defaultINIHash=INI_HASH, macExecutableSHA256=MAC_HASHES,
                        runtimeArchiveSHA256=sha256(archive), manifestSHA256=MANIFEST_HASH,
                        runtimeUncompressedBytes=sum(path.stat().st_size for path in all_files),
-                       baseDataFiles=base_files, nativePackIDs=native_pack_ids)
+                       baseDataFiles=base_files, nativePackIDs=native_pack_ids,
+                       baseDataFileVariants=[dict(path="Client/UI.package", bytes=size, sha256=digest,
+                                                 header12="444250460200000001000000")
+                                             for size, digest in [(181768726, ORIGINAL_UI_HASH), (181888241, OFFLINE_UI_HASH)]])
         shutil.copy2(archive, args.output / "runtime.zip")
         shutil.copy2(manifest, args.output / "SimsPackManifest.json")
         (args.output / "profile.json").write_text(json.dumps(profile, indent=2) + "\n")
         proof = dict(runtime_version=RUNTIME_VERSION, game_version=GAME_VERSION,
-                     original_files_preserved=112, original_files=114,
-                     changed_files=["Info.plist", "Frameworks/SimsCompat.dylib"],
-                     added_files=["GameData/PortToIosDataManifest.json"],
+                     native_preparation_sha256=sha256(args.native_report),
+                     source_main_sha256=native_report["source_main_sha256"],
+                     native_files=native_report["files"],
+                     changed_files=["Info.plist", "Frameworks/SimsCompat.dylib", "GameData/SimsPackManifest.json"],
+                     added_files=["GameData/PortToIosDataManifest.json"] +
+                                 ["Brand/" + path.relative_to(brand_source).as_posix() for path in brand_files],
                      shim_sha256=sha256(shim), runtime_archive_sha256=profile["runtimeArchiveSHA256"],
                      base_data_files=len(base_files), base_data_bytes=sum(x["bytes"] for x in base_files),
                      native_pack_ids=len(native_pack_ids), dynamic_pack_discovery=True,
-                     game_data_embedded_in_template=False, device_test=False)
+                     game_data_embedded_in_template=False, device_test=False, local_profile_seed=True)
         (args.output / "provenance.json").write_text(json.dumps(proof, indent=2) + "\n")
         print(json.dumps(proof, indent=2))
 
