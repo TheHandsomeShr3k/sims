@@ -118,6 +118,8 @@ Die Laufzeit **1.37** verbindet die bisherige iOS-Portierung mit der nativen Spi
 
 Vor dem Spielstart passt 1.37 ausschließlich automatische UI-Standardeinstellungen an die logische Fensterhöhe an. Die ursprüngliche `Options.ini` wird vorher gesichert; alle anderen Werte und spätere manuelle Änderungen bleiben erhalten. Die Anleitung bleibt beim ersten Start einer Version und im Tastatur-Kontextmenü verfügbar. Die zusätzliche schwebende Fragezeichen-Schaltfläche entfällt.
 
+Die Skalierung gilt auch für 11- und 13-Zoll-iPads: Sie verwendet die tatsächlichen UIKit-Punkte des Geräts. Eigene Tests decken Pro- und Air-Abmessungen, beide Startorientierungen und die Korrektur älterer automatischer Werte ab. Die Testmatrix und ihre Grenzen stehen in [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
 Die Port-Prüfung umfasst den unterstützten Programm-Fingerprint, `Default.ini`, das Laufzeitarchiv, die Grundspiel-Dateiliste und die Pack-Dateiliste. Pack-Dateigrößen, DBPF-Köpfe und die vollständigen Hashes kleiner Metadateien müssen passen. Große DBPF-Dateien werden anhand von Inventar, Dateigröße und Struktur geprüft; ihr gesamter Inhalt wird dabei nicht gehasht. Für `UI.package` werden die geprüfte Original- und Offline-Variante nur mit ihrem vollständigen SHA-256 akzeptiert.
 
 Große Inhalte werden nach Möglichkeit per APFS-Dateiklon übernommen. Andernfalls wird der zusätzliche Kopierbedarf berücksichtigt. Das Archiv wird vor seiner Ausgabe geprüft; Abbruch und Fehler entfernen die temporären Dateien. Die 113 vollständig erfassten Packs samt Updates umfassen etwa **62,92 GB**, das Grundspiel weitere **20,86 GB**. Die tatsächliche Archivgröße hängt von der Kompression ab.
@@ -137,6 +139,16 @@ Bei Änderungen am Python-Controller zuerst `bash scripts/build-controller.sh` a
 
 Die Kompatibilitätsbibliothek lässt sich separat mit `python3 RuntimeSource/build-runtime.py` erstellen. `scripts/prepare-sims-profile.py --help` beschreibt den anschließenden Profilbau aus der eingefrorenen Basis, der neu gebauten Bibliothek und der passenden lokalen Mac-Installation. Diese Werkzeuge lesen ihre Eingaben und schreiben ihre eigenen Ausgaben.
 
+Die UI-Skalierung lässt sich mit `python3 RuntimeSource/test-ui-scale.py` prüfen. Für die tatsächlichen UIKit-Maße der vier aktuellen Pro-/Air-iPad-Größen gibt es zusätzlich einen kleinen Simulator-Test:
+
+```sh
+python3 RuntimeSource/test-ipad-ui-scale.py \
+  --runtime com.apple.CoreSimulator.SimRuntime.iOS-27-2 \
+  --output .build/ipad-ui-scale/results.json
+```
+
+Der angegebene Simulator muss installiert sein. Der Test legt eigene temporäre Simulatorgeräte an und entfernt sie anschließend; vorhandene Geräte bleiben erhalten. Er prüft den Skalierungs-Startcode und die logischen Bildschirmmaße, nicht das native Spiel.
+
 ## Prüfstand
 
 Für 1.35 bestanden Swift-Tests einschließlich der Fortschritts- und Abbruchfälle, **858 Assertions** zur Datenvalidierung, **1.434** zur Pack-Erkennung und **1.442** zur Inhalts-Laufzeit sowie Tests der lokalen Profil-Übernahme. Die native ABI wird zusätzlich gegen die tatsächlichen 1.130-Programmbytes geprüft. Diese Prüfungen bestätigen noch keinen vollständigen Spieltest auf dem Gerät.
@@ -147,4 +159,4 @@ Der Swift-Prüflauf für die gemeinsame App umfasst auch gezielte Tests für Rei
 
 Für **1.130** wurde der Online-Patch bis zum Hauptmenü mit 113 gültigen Packs und 113 bestätigten Collection-Einträgen geprüft. Galerie und ein geladener Spielstand sind damit noch nicht bestätigt. Die Port-Inhaltsprüfung bleibt vom Mac-Moduswechsel unabhängig.
 
-Automatisierte Paket- und Dateiprüfungen und das erreichte Hauptmenü ersetzen keinen Spieltest. Gameplay, Eingabe, Laden, Speichern und erneutes Laden sind noch nicht vollständig geprüft. Für **1.37** bestehen die 14 UI-Einstellungstests, die 1.442 Laufzeit-Assertions und die 93 nativen Prüfstellen mit 54 Profil-Slots; der Build ist ohne Warnungen. Der aktuelle Auslieferungsstand steht in [CURRENT_STATUS.md](CURRENT_STATUS.md).
+Automatisierte Paket- und Dateiprüfungen und das erreichte Hauptmenü ersetzen keinen Spieltest. Gameplay, Eingabe, Laden, Speichern und erneutes Laden sind noch nicht vollständig geprüft. Für **1.37** bestehen die 16 UI-Einstellungstests, die 1.442 Laufzeit-Assertions und die 93 nativen Prüfstellen mit 54 Profil-Slots; der Build ist ohne Warnungen. Der aktuelle Auslieferungsstand steht in [CURRENT_STATUS.md](CURRENT_STATUS.md).

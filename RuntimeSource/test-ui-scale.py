@@ -8,6 +8,15 @@ import unittest
 
 HEADER_DIR = pathlib.Path(__file__).resolve().parent
 DEVICE_V1 = HEADER_DIR.parent / ".build/ios-1.130/ui-fix/v1-device-settings"
+# UIKit point sizes at standard display zoom; production reads UIScreen.bounds,
+# so the same physical display at another zoom does not require a model table.
+IPAD_LAYOUTS = (
+    ("Pro 11", 1210, 834, 93),
+    ("Air 11", 1180, 820, 94),
+    ("Pro 13", 1376, 1032, 75),
+    ("Air 13", 1366, 1024, 75),
+    ("Pro 11 earlier generations", 1194, 834, 93),
+)
 HARNESS = r'''
 #include "PortUIScale.h"
 #include <stdio.h>
@@ -60,6 +69,49 @@ class UIScaleTests(unittest.TestCase):
         self.assertIn(b"uiscale = 179\n", self.options.read_bytes())
         self.assertEqual((self.game / "Options.ini.porttoios-original").read_bytes(),
                          b"[options]\nResolutionWidth = 1920\nResolutionHeight = 1080\n")
+
+    def test_ipad_sizes_leave_room_for_reference_canvas(self):
+        for model, width, height, expected in IPAD_LAYOUTS:
+            for points in ((width, height), (height, width)):
+                with self.subTest(model=model, points=points):
+                    # A clean profile per launch orientation exercises both first
+                    # installation and retained options from the native game.
+                    for child in self.game.iterdir():
+                        child.unlink()
+                    original = (f"[options]\nuseosdpi = 1\nuiscale = 100\n"
+                                f"resolutionwidth = {width * 2}\n"
+                                f"resolutionheight = {height * 2}\nusehidpi = 1\n").encode()
+                    self.options.write_bytes(original)
+                    self.assertEqual(self.run_migration(*points), 1)
+                    self.assertEqual(self.options.read_bytes(), original.replace(
+                        b"useosdpi = 1", b"useosdpi = 0").replace(
+                        b"uiscale = 100", f"uiscale = {expected}".encode()))
+                    # The game's 1024x768 reference canvas must fit in landscape;
+                    # rounding must never leave the bottom of a dialog outside.
+                    self.assertGreaterEqual(width * expected, 1024 * 100)
+                    self.assertGreaterEqual(height * expected, 768 * 100)
+                    self.assertLess(height * (expected - 1), 768 * 100)
+                    self.assertEqual((self.game / "Options.ini.porttoios-original").read_bytes(), original)
+                    self.assertEqual(self.run_migration(*points[::-1]), 0)
+
+    def test_ipad_v1_repair_uses_points_without_changing_render_pixels(self):
+        for model, width, height, expected in IPAD_LAYOUTS:
+            with self.subTest(model=model):
+                for child in self.game.iterdir():
+                    child.unlink()
+                original = (f"[options]\nuseosdpi = 1\nuiscale = 100\n"
+                            f"resolutionwidth = {width * 2}\n"
+                            f"resolutionheight = {height * 2}\nusehidpi = 1\n").encode()
+                old_pixel_target = (76800 + height * 2 - 1) // (height * 2)
+                current = original.replace(b"useosdpi = 1", b"useosdpi = 0").replace(
+                    b"uiscale = 100", f"uiscale = {old_pixel_target}".encode())
+                self.options.write_bytes(current)
+                (self.game / "Options.ini.porttoios-original").write_bytes(original)
+                (self.game / ".porttoios-uiscale-v1").write_bytes(b"1\n")
+                self.assertEqual(self.run_migration(width, height), 1)
+                self.assertEqual(self.options.read_bytes(), current.replace(
+                    f"uiscale = {old_pixel_target}".encode(), f"uiscale = {expected}".encode()))
+                self.assertEqual((self.game / "Options.ini.porttoios-original").read_bytes(), original)
 
     def test_crlf_comments_sections_and_other_bytes_preserved(self):
         original = (b"; caf\xc3\xa9\r\n[options]\r\nResolutionWidth = 2796\r\n"

@@ -6,7 +6,19 @@ App **0.4.4, Build 8** für macOS 14 oder neuer auf Apple Silicon. Mac-Kompatibi
 
 Die zusätzliche schwebende Fragezeichen-Schaltfläche entfällt. Die Dateien-Anleitung bleibt beim ersten Start einer App-Version und über das Tastatur-Kontextmenü erreichbar.
 
-Die automatische UI-Skalierung wird einmalig vor dem nativen Spielstart auf eine Referenzhöhe von mindestens 768 logischen UI-Einheiten eingestellt. Dazu werden ausschließlich die automatischen Standardwerte in `Options.ini` angepasst; die unveränderte Originaldatei wird als `Options.ini.porttoios-original` gesichert. Manuelle Skalierungswerte und spätere Änderungen bleiben erhalten. Renderauflösung, Retina-Ausgabe und Eingabekoordinaten werden nicht verändert. 14 Tests prüfen unter anderem Sicherung, Idempotenz, manuelle Werte und mehrdeutige Dateien. Der iOS-Build ist ohne Warnungen; die 1.442 Laufzeit-Assertions sowie 93 native Prüfstellen und 54 Profil-Slots bestehen.
+Die automatische UI-Skalierung wird einmalig vor dem nativen Spielstart auf eine Referenzhöhe von mindestens 768 logischen UI-Einheiten eingestellt. Dazu werden ausschließlich die automatischen Standardwerte in `Options.ini` angepasst; die unveränderte Originaldatei wird als `Options.ini.porttoios-original` gesichert. Manuelle Skalierungswerte und spätere Änderungen bleiben erhalten. Renderauflösung, Retina-Ausgabe und Eingabekoordinaten werden nicht verändert. 16 Tests prüfen unter anderem Sicherung, Idempotenz, manuelle Werte, mehrdeutige Dateien und iPad-Abmessungen. Der iOS-Build ist ohne Warnungen; die 1.442 Laufzeit-Assertions sowie 93 native Prüfstellen und 54 Profil-Slots bestehen.
+
+Die Berechnung verwendet die von UIKit gemeldeten logischen Punkte und keinen festen iPhone-Wert. Für iPads ergeben sich bei Standardanzeige folgende Werte; die Referenzfläche von 1024 × 768 UI-Einheiten passt damit im Querformat vollständig in die jeweilige Bildschirmgröße:
+
+| iPad | Logische Punkte im Querformat | `uiscale` |
+|---|---:|---:|
+| Pro 11 Zoll (M5) | 1210 × 834 | 93 |
+| Air 11 Zoll (M4) | 1180 × 820 | 94 |
+| Pro 13 Zoll (M5) | 1376 × 1032 | 75 |
+| Air 13 Zoll (M4) | 1366 × 1024 | 75 |
+| Frühere Pro-11-Zoll-Abmessungen | 1194 × 834 | 93 |
+
+Die Host-Prüfungen decken beide Startorientierungen, die ursprüngliche Pixelskalierungs-Korrektur auf iPads und den unveränderten Rendermaßstab ab. Der separate UIKit-Simulator-Test mit iOS 27.2 besteht für alle vier Pro-/Air-Modelle: Er verwendet den tatsächlichen Startcode für die Skalierung und misst die Geräteabmessungen. Die Prüfung gilt für die vollständige Bildschirmfläche im Querformat. Sie startet keine native Spielinstanz und ersetzt keinen Spieltest auf einem echten iPad. Die vorhandene Laufzeit 1.37 und die veröffentlichte Mac-App 0.4.4 enthalten bereits diese allgemeine Berechnung.
 
 Für die Geräteinstallation kann PortCore das vollständige unsignierte App-Paket direkt erzeugen. Dieser Weg teilt Profil-, Inventar-, Datei- und Bundle-Prüfungen mit dem IPA-Export, berechnet aber den Platzbedarf ohne ZIP-Datei. Ein APFS-Klon vermeidet zusätzliche physische Kopien großer Spieldateien. Nur das Installationspaket wird separat signiert. 55 Swift-Tests bestehen, einschließlich des Vergleichs mit einem entpackten IPA, Abbruch, verändertem Quellbestand und Schutz bereits vorhandener Ausgaben. Die vollständige neue IPA wird später aktualisiert; der vorhandene private Drive-Stand ist 1.35.
 
