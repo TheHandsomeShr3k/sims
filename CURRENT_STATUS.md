@@ -1,6 +1,6 @@
 # sims. — aktueller Stand
 
-App **0.4.4, Build 8** in Vorbereitung für macOS 14 oder neuer auf Apple Silicon. Mac-Kompatibilitätsprofile: **1.130.60.1230** und **1.129.39.1230**. Das iOS-Port-Profil mit Laufzeit **1.37** ist für **1.130.60.1230** vorbereitet. Laufzeit 1.37 ist auf dem iPhone installiert; die Übernahme des korrigierten Skalierungswerts 179 ist bestätigt. Die Sichtprüfung des CAS-Dialogs steht noch aus. Der vollständige Export und der iPhone-Start von 1.35 bis zum Hauptmenü sind geprüft; das unsignierte IPA wurde privat in Google Drive ausgeliefert. Ein vollständiger Spieltest einschließlich Speichern und erneutem Laden ist noch offen.
+App **0.4.4, Build 8** für macOS 14 oder neuer auf Apple Silicon. Mac-Kompatibilitätsprofile: **1.130.60.1230** und **1.129.39.1230**. Das iOS-Port-Profil mit Laufzeit **1.37** ist für **1.130.60.1230** vorbereitet. Laufzeit 1.37 ist auf dem iPhone installiert; die Übernahme des korrigierten Skalierungswerts 179 ist bestätigt. Der Nutzer hat bestätigt, dass der zuvor abgeschnittene CAS-Dialog vollständig sichtbar ist. Der vollständige Export und der iPhone-Start von 1.35 bis zum Hauptmenü sind geprüft; das unsignierte IPA wurde privat in Google Drive ausgeliefert. Ein vollständiger Spieltest einschließlich Speichern und erneutem Laden ist noch offen.
 
 ## iPhone-Oberfläche in 1.37
 

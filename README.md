@@ -1,6 +1,6 @@
-# sims. · 0.4.4 (Release-Vorbereitung)
+# sims. · 0.4.4
 
-[Letztes veröffentlichtes Release v0.4.3](https://github.com/TheHandsomeShr3k/sims/releases/tag/v0.4.3) · [Aktueller Stand](CURRENT_STATUS.md)
+[Release v0.4.4](https://github.com/TheHandsomeShr3k/sims/releases/tag/v0.4.4) · [Aktueller Stand](CURRENT_STATUS.md)
 
 Neue Installationen verwenden unter **Aktualisierungen** direkt das offizielle Repository `https://github.com/TheHandsomeShr3k/sims`. Eine gespeicherte andere Quelle oder ausdrücklich getrennte Update-Verbindung bleibt erhalten.
 
@@ -8,7 +8,7 @@ Neue Installationen verwenden unter **Aktualisierungen** direkt das offizielle R
 
 Die Oberfläche verwendet den boba.-Stil mit Sims-Farben, Baloo-Schrift und einer Wortmarke mit Kristall als i-Punkt. **DE / EN** schaltet die Sprache der Mac-App um. Die vorbereitete iOS-Laufzeit **1.37** enthält ihre Dateien-App-Anleitung ebenfalls auf Deutsch und Englisch.
 
-Die Mac-Modi unterstützen **1.130.60.1230** und weiterhin **1.129.39.1230**. Das iOS-Port-Profil für **1.130.60.1230** und Laufzeit **1.37** ist vorbereitet. Es entfernt die zusätzliche Fragezeichen-Schaltfläche und passt automatische UI-Standardeinstellungen einmalig an die Bildschirmhöhe an; manuelle Werte bleiben erhalten. Der vollständige Export von **1.35** wurde privat und unsigniert in Google Drive ausgeliefert. Laufzeit 1.37 ist auf dem iPhone installiert; der korrigierte Skalierungswert ist übernommen. Die Sichtprüfung des CAS-Dialogs steht noch aus. Die vollständige neue IPA wird später aktualisiert. Gameplay, Speichern und erneutes Laden sind noch nicht vollständig getestet.
+Die Mac-Modi unterstützen **1.130.60.1230** und weiterhin **1.129.39.1230**. Das iOS-Port-Profil für **1.130.60.1230** und Laufzeit **1.37** ist vorbereitet. Es entfernt die zusätzliche Fragezeichen-Schaltfläche und passt automatische UI-Standardeinstellungen einmalig an die Bildschirmhöhe an; manuelle Werte bleiben erhalten. Der vollständige Export von **1.35** wurde privat und unsigniert in Google Drive ausgeliefert. Laufzeit 1.37 ist auf dem iPhone installiert; der korrigierte Skalierungswert ist übernommen. Der Nutzer hat bestätigt, dass der zuvor abgeschnittene CAS-Dialog vollständig sichtbar ist. Die vollständige neue IPA wird später aktualisiert. Gameplay, Speichern und erneutes Laden sind noch nicht vollständig getestet.
 
 ## Mac verwalten und nach iOS exportieren
 
